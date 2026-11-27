@@ -7,7 +7,20 @@ Cesar_Garcia_CV_2026_Senior_QA_Updated.docx
 .impeccable-live.log
 .impeccable-live.pid
 .impeccable-results.json
+.impeccable-live.json
 /.playwright-cli
+
+# local secrets and machine-specific files
+.env
+.env.*
+*.pem
+*.key
+.npmrc
+.claude/settings.local.json
+.vite-dev.log
+.vite-dev.pid
+.graphify_python
+graphify-out/.graphify_python
 
 # keep graph outputs, skip heavy/local-only files
 
