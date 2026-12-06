@@ -1,5 +1,11 @@
 import { fragmentShader, INDIGO, vertexShader } from "./shader";
 
+/**
+ * Where the black hole goes, in CSS px inside the canvas: the shadow's centre and radius, and
+ * the box of text that sits on top of it (centre and size), which gets a soft scrim.
+ */
+export type Frame = { x: number; y: number; r: number; text: { x: number; y: number; w: number; h: number } };
+
 export type BlackHoleRenderer = {
   /** Draws one frame at `time` seconds. */
   draw(time: number): void;
@@ -7,14 +13,16 @@ export type BlackHoleRenderer = {
   resize(): void;
   /** Drops the resolution one step; false when it's already at the floor. */
   lowerResolution(): boolean;
-  /** Centres the shadow on (x, y) with radius r, all in CSS px inside the canvas. */
-  frame(x: number, y: number, r: number): void;
+  /** Places the shadow and the text scrim; kept across resizes and resolution drops. */
+  frame(frame: Frame): void;
   dispose(): void;
 };
 
 // Ray marching costs per pixel, so cap the pixels drawn per frame.
 const MAX_PIXELS = 2_600_000;
 const MIN_DPR = 0.5;
+// How far the text scrim fades out past the text, in CSS px.
+const SCRIM_FEATHER = 150;
 // Shadow radius per unit of lens length, in units of the canvas's short side (measured on screen).
 const SHADOW_PER_FOCAL = 0.145;
 
@@ -83,8 +91,13 @@ export function createRenderer(canvas: HTMLCanvasElement): BlackHoleRenderer | n
   const uRes = u("uRes");
   const uShift = u("uShift");
   const uFocal = u("uFocal");
+  const uBox = u("uBox");
+  const uFeather = u("uFeather");
   gl.uniform2f(uShift, 0, 0.1);
   gl.uniform1f(uFocal, 2);
+  gl.uniform4f(uBox, -1e5, -1e5, 0, 0); // no text yet: scrim far off canvas
+  gl.uniform1f(uFeather, 1);
+  let placed: Frame | null = null;
   gl.uniform3fv(u("uDeep"), INDIGO.deep);
   gl.uniform3fv(u("uMid"), INDIGO.mid);
   gl.uniform3fv(u("uHot"), INDIGO.hot);
@@ -99,6 +112,20 @@ export function createRenderer(canvas: HTMLCanvasElement): BlackHoleRenderer | n
   const { w, h } = box();
   let dpr = Math.max(MIN_DPR, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h))));
 
+  // Uniforms in device px have to follow the drawing buffer, so this runs after every resize.
+  const applyFrame = () => {
+    if (!placed) return;
+    const { w, h } = box();
+    const side = Math.min(w, h);
+    const scale = canvas.width / w;
+    const t = placed.text;
+    gl.uniform2f(uShift, (placed.x - w / 2) / side, (h / 2 - placed.y) / side);
+    gl.uniform1f(uFocal, placed.r / side / SHADOW_PER_FOCAL);
+    // Device px with the origin at the bottom left, as gl_FragCoord-style vUv * uRes expects.
+    gl.uniform4f(uBox, t.x * scale, (h - t.y) * scale, (t.w / 2) * scale, (t.h / 2) * scale);
+    gl.uniform1f(uFeather, SCRIM_FEATHER * scale);
+  };
+
   const resize = () => {
     const { w, h } = box();
     const width = Math.round(w * dpr);
@@ -109,6 +136,7 @@ export function createRenderer(canvas: HTMLCanvasElement): BlackHoleRenderer | n
     }
     gl.viewport(0, 0, width, height);
     gl.uniform2f(uRes, width, height);
+    applyFrame();
   };
   resize();
 
@@ -118,11 +146,9 @@ export function createRenderer(canvas: HTMLCanvasElement): BlackHoleRenderer | n
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     resize,
-    frame(x, y, r) {
-      const { w, h } = box();
-      const side = Math.min(w, h);
-      gl.uniform2f(uShift, (x - w / 2) / side, (h / 2 - y) / side);
-      gl.uniform1f(uFocal, r / side / SHADOW_PER_FOCAL);
+    frame(frame) {
+      placed = frame;
+      applyFrame();
     },
     lowerResolution() {
       if (dpr <= MIN_DPR) return false;

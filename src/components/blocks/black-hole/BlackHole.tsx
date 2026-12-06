@@ -1,12 +1,11 @@
 import React from "react";
-import { createRenderer } from "./renderer";
+import { createRenderer, type Frame } from "./renderer";
+
+export type { Frame };
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 // 8 s in is the framing CEGO DEVS opens on; reduced motion stays on that frame.
 const START_TIME = 8;
-
-/** Where the shadow should sit: centre and radius in CSS px, relative to the canvas. */
-export type Frame = { x: number; y: number; r: number };
 
 /**
  * The hero's live black hole. It runs only while the hero is on screen, the tab is visible
@@ -96,7 +95,7 @@ export function BlackHole({
     const layout = () => {
       renderer.resize();
       const f = placeRef.current(canvas);
-      if (f) renderer.frame(f.x, f.y, f.r);
+      if (f) renderer.frame(f);
     };
 
     // First frame now, so the fade-in never shows an empty canvas.

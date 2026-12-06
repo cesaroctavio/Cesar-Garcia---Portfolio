@@ -18,6 +18,9 @@ export const fragmentShader = /* glsl */ `
   uniform vec2 uRes;
   uniform vec2 uShift;
   uniform float uFocal;
+  // The hero text's box in device px: centre (xy) and half size (zw), plus its soft edge.
+  uniform vec4 uBox;
+  uniform float uFeather;
   uniform float uSteps;
   uniform vec3 uDeep;
   uniform vec3 uMid;
@@ -29,6 +32,7 @@ export const fragmentShader = /* glsl */ `
 
   const float RIN = 2.6;
   const float ROUT = 11.0;
+  const float SCRIM = 0.82;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -175,6 +179,12 @@ export const fragmentShader = /* glsl */ `
     col = pow(col, vec3(0.92));
     col *= 1.0 - 0.25 * dot(uv, uv);
     // Dimmed so hero text reads on top; never darker than the page (--color-paper, #0C0B12).
+    // Scrim: dim whatever sits behind the hero text (disk, ring, stars) so it reads at AA.
+    // A pill around the text (corner radius = its half height) that fades out over uFeather.
+    float corner = min(uBox.z, uBox.w);
+    vec2 q = abs(frag - uBox.xy) - uBox.zw + corner;
+    float boxDist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+    col *= 1.0 - SCRIM * (1.0 - smoothstep(-0.25 * uFeather, uFeather, boxDist));
     col = max(col * 0.72, vec3(0.047, 0.043, 0.071));
 
     gl_FragColor = vec4(col, 1.0);

@@ -109,8 +109,9 @@ const subscribeTheme = (onChange: () => void) => {
 };
 const isDarkTheme = () => document.documentElement.dataset.theme !== "light";
 
-// Centre the shadow on the title + lead so the text sits on the dark part. On wide screens the
-// disk wraps the title; on narrow ones the text fills the width, so the shadow does too.
+// Centre the shadow on the title + lead. On wide screens the disk wraps the title; on narrow
+// ones the text fills the width, so the shadow does too. The text box also gets a scrim in the
+// shader, so whatever part of the disk or ring still crosses the text stays dark behind it.
 function placeBlackHole(canvas: HTMLCanvasElement): Frame | null {
   const title = document.querySelector(".hero__title")?.getBoundingClientRect();
   const lede = document.querySelector(".hero__lede")?.getBoundingClientRect();
@@ -118,10 +119,13 @@ function placeBlackHole(canvas: HTMLCanvasElement): Frame | null {
   const box = canvas.getBoundingClientRect();
   const left = Math.min(title.left, lede.left);
   const right = Math.max(title.right, lede.right);
+  const x = (left + right) / 2 - box.left;
+  const y = (title.top + lede.bottom) / 2 - box.top;
   return {
-    x: (left + right) / 2 - box.left,
-    y: (title.top + lede.bottom) / 2 - box.top,
+    x,
+    y,
     r: box.width < 768 ? box.width * 0.47 : (right - left) * 0.37,
+    text: { x, y, w: right - left, h: lede.bottom - title.top },
   };
 }
 
