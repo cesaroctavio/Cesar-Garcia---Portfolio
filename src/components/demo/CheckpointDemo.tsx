@@ -6,15 +6,19 @@ import "./demo.css";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
+const subscribeReduced = (onChange: () => void) => {
+  const mq = window.matchMedia(REDUCED);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+
+// False on the server and during hydration (the prerendered HTML has motion), then the real value.
 function useReducedMotion() {
-  const [reduced, setReduced] = React.useState(() => window.matchMedia(REDUCED).matches);
-  React.useEffect(() => {
-    const mq = window.matchMedia(REDUCED);
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
+  return React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  );
 }
 
 /**
@@ -63,7 +67,7 @@ export function CheckpointDemo() {
   const [userPaused, setUserPaused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const [visible, setVisible] = React.useState(false);
-  const [pageHidden, setPageHidden] = React.useState(() => document.hidden);
+  const [pageHidden, setPageHidden] = React.useState(false);
   const reduced = useReducedMotion();
   const [booted, setBooted] = React.useState(reduced);
   const [scale, setScale] = React.useState(1);
@@ -113,6 +117,7 @@ export function CheckpointDemo() {
 
   React.useEffect(() => {
     const onVisibility = () => setPageHidden(document.hidden);
+    onVisibility();
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);

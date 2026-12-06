@@ -18,15 +18,24 @@ import { BlackHole } from "@/components/blocks/black-hole/BlackHole";
 import { placeOnText } from "@/components/blocks/backdrop/place";
 import { Orbit } from "@/components/blocks/orbit/Orbit";
 
+// The theme lives on <html data-theme>; ThemeToggle and index.html write it, the hero follows it.
+// The prerendered HTML is always dark: these stores report dark on the server and during hydration.
+const subscribeTheme = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+};
+const isDarkTheme = () => document.documentElement.dataset.theme !== "light";
+const isLightTheme = () => !isDarkTheme();
+const serverIsDark = () => true;
+const serverIsLight = () => false;
+
 // Dark is the default; light is opt-in and remembered. index.html applies it before paint.
 function ThemeToggle() {
-  const [isLight, setIsLight] = React.useState(
-    () => document.documentElement.dataset.theme === "light",
-  );
+  const isLight = React.useSyncExternalStore(subscribeTheme, isLightTheme, serverIsLight);
 
   const toggle = () => {
     const next = !isLight;
-    setIsLight(next);
     if (next) document.documentElement.dataset.theme = "light";
     else delete document.documentElement.dataset.theme;
     // Read the page colour from the tokens so the browser bar never drifts from tokens.css.
@@ -55,7 +64,7 @@ function Stats() {
   return (
     <dl
       className="stats hero__fade"
-      style={{ "--delay": "650ms" } as React.CSSProperties}
+      style={{ "--delay": "400ms" } as React.CSSProperties}
       aria-label="At a glance"
     >
       {stats.map((stat) => (
@@ -103,18 +112,14 @@ function Highlighted({ text, terms }: { text: string; terms?: string[] }) {
   );
 }
 
-// The theme lives on <html data-theme>; ThemeToggle and index.html write it, this follows it.
-const subscribeTheme = (onChange: () => void) => {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => observer.disconnect();
-};
-const isDarkTheme = () => document.documentElement.dataset.theme !== "light";
+const noSubscribe = () => () => {};
 
 // Dark mode gets the live black hole, light mode the particle orbit. Where neither can run
 // (no hardware WebGL in dark mode), the hero keeps its glow + grid.
 function HeroBackdrop() {
-  const dark = React.useSyncExternalStore(subscribeTheme, isDarkTheme);
+  const dark = React.useSyncExternalStore(subscribeTheme, isDarkTheme, serverIsDark);
+  // No canvas in the prerendered HTML: the backdrop mounts once the page is hydrated.
+  const mounted = React.useSyncExternalStore(noSubscribe, () => true, () => false);
   const [ready, setReady] = React.useState<boolean | null>(null);
   const [wasDark, setWasDark] = React.useState(dark);
   if (dark !== wasDark) {
@@ -125,7 +130,7 @@ function HeroBackdrop() {
 
   return (
     <div className="hero__backdrop" data-sky={sky} aria-hidden="true">
-      {dark ? (
+      {!mounted ? null : dark ? (
         <BlackHole key="dark" onReady={setReady} place={placeOnText} />
       ) : (
         <Orbit key="light" onReady={setReady} place={placeOnText} />
@@ -155,7 +160,7 @@ export function HeroSection() {
           <div className="hero__row">
             <p
               className="lead hero__lede hero__fade"
-              style={{ "--delay": "450ms" } as React.CSSProperties}
+              style={{ "--delay": "200ms" } as React.CSSProperties}
             >
               I'm Cesar Garcia. I began as a developer, testing my own work,
               and the testing part won. Today I build the Playwright suites
@@ -163,7 +168,7 @@ export function HeroSection() {
             </p>
             <div
               className="hero__actions hero__fade"
-              style={{ "--delay": "550ms" } as React.CSSProperties}
+              style={{ "--delay": "300ms" } as React.CSSProperties}
             >
               <a className="btn" href={cv.href} download>
                 <Download aria-hidden="true" />
