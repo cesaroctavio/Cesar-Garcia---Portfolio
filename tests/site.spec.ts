@@ -76,23 +76,28 @@ test("light theme persists across reloads", async ({ page, isMobile }) => {
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F5F4FA");
 });
 
-test("hero black hole runs in dark mode only, without console errors", async ({ page }) => {
+test("hero backdrop: black hole in dark mode, orbit in light, without console errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
+  const backdrop = page.locator(".hero__backdrop");
+  const orbit = page.locator(".hero__sky--orbit");
+  const blackHole = page.locator("canvas.hero__sky:not(.hero__sky--orbit)");
 
   await page.goto("/");
-  const backdrop = page.locator(".hero__backdrop");
-  // Browsers without WebGL fall back to the glow + grid ("off"); both outcomes are valid.
+  // Browsers without hardware WebGL fall back to the glow + grid ("off"); both outcomes are valid.
   await expect(backdrop).toHaveAttribute("data-sky", /^(on|off)$/);
+  await expect(orbit).toHaveCount(0);
 
+  // The orbit is Canvas 2D, so it runs everywhere, headless included.
   await page.evaluate(() => localStorage.setItem("theme", "light"));
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(backdrop).toHaveAttribute("data-sky", "off");
-  await expect(page.locator(".hero__sky")).toHaveCount(0);
+  await expect(backdrop).toHaveAttribute("data-sky", "on");
+  await expect(orbit).toHaveCount(1);
+  await expect(blackHole).toHaveCount(0);
 
   expect(errors).toEqual([]);
 });

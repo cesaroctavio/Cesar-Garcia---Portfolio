@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import { contactEmail, cv, experiences, menuItems, stats } from "@/content";
 import { CheckpointDemo } from "@/components/demo/CheckpointDemo";
-import { BlackHole, type Frame } from "@/components/blocks/black-hole/BlackHole";
+import { BlackHole } from "@/components/blocks/black-hole/BlackHole";
+import { placeOnText } from "@/components/blocks/backdrop/place";
+import { Orbit } from "@/components/blocks/orbit/Orbit";
 
 // Dark is the default; light is opt-in and remembered. index.html applies it before paint.
 function ThemeToggle() {
@@ -109,27 +111,8 @@ const subscribeTheme = (onChange: () => void) => {
 };
 const isDarkTheme = () => document.documentElement.dataset.theme !== "light";
 
-// Centre the shadow on the title + lead. On wide screens the disk wraps the title; on narrow
-// ones the text fills the width, so the shadow does too. The text box also gets a scrim in the
-// shader, so whatever part of the disk or ring still crosses the text stays dark behind it.
-function placeBlackHole(canvas: HTMLCanvasElement): Frame | null {
-  const title = document.querySelector(".hero__title")?.getBoundingClientRect();
-  const lede = document.querySelector(".hero__lede")?.getBoundingClientRect();
-  if (!title || !lede) return null;
-  const box = canvas.getBoundingClientRect();
-  const left = Math.min(title.left, lede.left);
-  const right = Math.max(title.right, lede.right);
-  const x = (left + right) / 2 - box.left;
-  const y = (title.top + lede.bottom) / 2 - box.top;
-  return {
-    x,
-    y,
-    r: box.width < 768 ? box.width * 0.47 : (right - left) * 0.37,
-    text: { x, y, w: right - left, h: lede.bottom - title.top },
-  };
-}
-
-// Dark mode gets the live black hole; light mode, and browsers without WebGL, keep the glow + grid.
+// Dark mode gets the live black hole, light mode the particle orbit. Where neither can run
+// (no hardware WebGL in dark mode), the hero keeps its glow + grid.
 function HeroBackdrop() {
   const dark = React.useSyncExternalStore(subscribeTheme, isDarkTheme);
   const [ready, setReady] = React.useState<boolean | null>(null);
@@ -138,11 +121,15 @@ function HeroBackdrop() {
     setWasDark(dark);
     setReady(null);
   }
-  const sky = !dark || ready === false ? "off" : ready ? "on" : "loading";
+  const sky = ready === false ? "off" : ready ? "on" : "loading";
 
   return (
     <div className="hero__backdrop" data-sky={sky} aria-hidden="true">
-      {dark && <BlackHole onReady={setReady} place={placeBlackHole} />}
+      {dark ? (
+        <BlackHole key="dark" onReady={setReady} place={placeOnText} />
+      ) : (
+        <Orbit key="light" onReady={setReady} place={placeOnText} />
+      )}
     </div>
   );
 }

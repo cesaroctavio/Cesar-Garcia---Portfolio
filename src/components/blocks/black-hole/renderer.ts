@@ -1,22 +1,5 @@
+import type { BackdropRenderer, Frame } from "../backdrop/types";
 import { fragmentShader, INDIGO, vertexShader } from "./shader";
-
-/**
- * Where the black hole goes, in CSS px inside the canvas: the shadow's centre and radius, and
- * the box of text that sits on top of it (centre and size), which gets a soft scrim.
- */
-export type Frame = { x: number; y: number; r: number; text: { x: number; y: number; w: number; h: number } };
-
-export type BlackHoleRenderer = {
-  /** Draws one frame at `time` seconds. */
-  draw(time: number): void;
-  /** Matches the drawing buffer to the canvas's CSS box × the current dpr. */
-  resize(): void;
-  /** Drops the resolution one step; false when it's already at the floor. */
-  lowerResolution(): boolean;
-  /** Places the shadow and the text scrim; kept across resizes and resolution drops. */
-  frame(frame: Frame): void;
-  dispose(): void;
-};
 
 // Ray marching costs per pixel, so cap the pixels drawn per frame.
 const MAX_PIXELS = 2_600_000;
@@ -44,7 +27,7 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
  * ray marching on the CPU takes seconds per frame and freezes the page. The hero then keeps
  * its glow + grid.
  */
-export function createRenderer(canvas: HTMLCanvasElement): BlackHoleRenderer | null {
+export function createRenderer(canvas: HTMLCanvasElement): BackdropRenderer | null {
   let context: WebGLRenderingContext | null = null;
   try {
     context = canvas.getContext("webgl", {
