@@ -9,4 +9,20 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  server: {
+    fs: {
+      // Vite's defaults plus local-only folders that must never be served.
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem}",
+        "**/.git/**",
+        "**/.claude/**",
+        "**/.impeccable/**",
+        ".impeccable-*",
+        "**/test-results/**",
+        "**/playwright-report/**",
+      ],
+    },
+  },
 })

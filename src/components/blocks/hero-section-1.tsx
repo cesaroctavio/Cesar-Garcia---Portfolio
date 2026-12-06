@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { contactEmail, cv, experiences, menuItems, stats } from "@/content";
 import { CheckpointDemo } from "@/components/demo/CheckpointDemo";
+import { BlackHole, type Frame } from "@/components/blocks/black-hole/BlackHole";
 
 // Dark is the default; light is opt-in and remembered. index.html applies it before paint.
 function ThemeToggle() {
@@ -100,10 +101,52 @@ function Highlighted({ text, terms }: { text: string; terms?: string[] }) {
   );
 }
 
+// The theme lives on <html data-theme>; ThemeToggle and index.html write it, this follows it.
+const subscribeTheme = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+};
+const isDarkTheme = () => document.documentElement.dataset.theme !== "light";
+
+// Centre the shadow on the title + lead so the text sits on the dark part. On wide screens the
+// disk wraps the title; on narrow ones the text fills the width, so the shadow does too.
+function placeBlackHole(canvas: HTMLCanvasElement): Frame | null {
+  const title = document.querySelector(".hero__title")?.getBoundingClientRect();
+  const lede = document.querySelector(".hero__lede")?.getBoundingClientRect();
+  if (!title || !lede) return null;
+  const box = canvas.getBoundingClientRect();
+  const left = Math.min(title.left, lede.left);
+  const right = Math.max(title.right, lede.right);
+  return {
+    x: (left + right) / 2 - box.left,
+    y: (title.top + lede.bottom) / 2 - box.top,
+    r: box.width < 768 ? box.width * 0.47 : (right - left) * 0.37,
+  };
+}
+
+// Dark mode gets the live black hole; light mode, and browsers without WebGL, keep the glow + grid.
+function HeroBackdrop() {
+  const dark = React.useSyncExternalStore(subscribeTheme, isDarkTheme);
+  const [ready, setReady] = React.useState<boolean | null>(null);
+  const [wasDark, setWasDark] = React.useState(dark);
+  if (dark !== wasDark) {
+    setWasDark(dark);
+    setReady(null);
+  }
+  const sky = !dark || ready === false ? "off" : ready ? "on" : "loading";
+
+  return (
+    <div className="hero__backdrop" data-sky={sky} aria-hidden="true">
+      {dark && <BlackHole onReady={setReady} place={placeBlackHole} />}
+    </div>
+  );
+}
+
 export function HeroSection() {
   return (
     <section id="hero" className="hero" aria-labelledby="hero-title">
-      <div className="hero__backdrop" aria-hidden="true" />
+      <HeroBackdrop />
       <div className="container hero__inner">
         <div className="hero__head">
           <p className="eyebrow eyebrow--pill hero__fade">
