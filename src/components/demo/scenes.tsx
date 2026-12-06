@@ -388,7 +388,7 @@ function TicketScene({ t }: SceneProps) {
             )}
           </div>
         </div>
-        <div className="cp-field">
+        <div className="cp-field cp-field--severity">
           <span className="cp-field__label">Severity</span>
           <div className="cp-field__box cp-field__chips">
             {after(t, 2150) && <span className="cp-pill cp-pill--fail cp-pop">High · blocks quotes in DE</span>}
