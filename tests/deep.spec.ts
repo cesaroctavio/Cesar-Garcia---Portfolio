@@ -383,5 +383,26 @@ test.describe("Checkpoint demo", () => {
     await expect(selectedTab(page)).toHaveText("Runs");
     await page.getByRole("tab", { name: "Ticket" }).click();
     await expect(page.locator(".cp-toast")).toContainText("QA-1432 created");
+    // The failing request is the point of the Trace scene, so its still frame must show it.
+    await page.getByRole("tab", { name: "Trace" }).click();
+    await expect(page.locator(".cp-net__row[data-bad]")).toHaveCSS("opacity", "1");
+  });
+
+  test("its text stays readable at this viewport's size", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".cp").scrollIntoViewIfNeeded();
+    for (const name of ["Runs", "Trace", "AI assistant", "Ticket", "Board"]) {
+      await page.getByRole("tab", { name }).click();
+      await page.waitForTimeout(300);
+      // Smallest text on screen: font size times the stage's scale, for visible text only.
+      const smallest = await page.evaluate(() => {
+        const scale = Number(getComputedStyle(document.querySelector(".cp-stage")!).getPropertyValue("--s")) || 1;
+        const sizes = [...document.querySelectorAll<HTMLElement>(".cp-stage *")]
+          .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && el.offsetWidth > 0)
+          .map((el) => parseFloat(getComputedStyle(el).fontSize) * scale);
+        return Math.min(...sizes);
+      });
+      expect(smallest, `${name} scene`).toBeGreaterThanOrEqual(10);
+    }
   });
 });
