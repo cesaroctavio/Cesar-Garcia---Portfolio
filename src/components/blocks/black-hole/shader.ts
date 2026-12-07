@@ -112,9 +112,10 @@ export const fragmentShader = /* glsl */ `
     float intensity = temp * (0.25 + 1.3 * n * n);
     intensity *= smoothstep(RIN, RIN + 0.5, r) * (1.0 - smoothstep(ROUT - 5.0, ROUT, r));
 
-    // Soft relativistic beaming: the side coming toward us is brighter.
+    // Soft relativistic beaming: the side coming toward us is brighter, but only ~2x,
+    // so the receding side still shows on the right.
     vec3 v = normalize(vec3(-p.z, 0.0, p.x));
-    float dop = 1.0 + 0.38 * dot(v, -rd);
+    float dop = 1.0 + 0.14 * dot(v, -rd);
     intensity *= dop * dop * dop;
 
     return vec4(col * intensity * 2.2, clamp(intensity * 1.1, 0.0, 1.0));
