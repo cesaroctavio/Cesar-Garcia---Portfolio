@@ -263,7 +263,8 @@ function Footer() {
       <div className="container footer__inner">
         <div className="footer__sign">
           <p className="footer__name">Cesar Octavio Garcia Sanchez</p>
-          <p className="footer__place">
+          {/* The year is prerendered at build time and hydration keeps it: it updates on the next deploy. */}
+          <p className="footer__place" suppressHydrationWarning>
             Tijuana, Baja California, {new Date().getFullYear()}
           </p>
         </div>
