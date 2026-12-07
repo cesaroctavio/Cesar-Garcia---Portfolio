@@ -42,7 +42,6 @@ function CaseStudies() {
     <section id="work" className="section" aria-labelledby="work-title">
       <div className="container">
         <div className="section__head" data-reveal>
-          <p className="eyebrow">Case studies</p>
           <h2 id="work-title">Problems I've solved</h2>
           <p className="lead">
             Three real situations from commerce QA: what was wrong, what I did
@@ -87,7 +86,6 @@ function Projects() {
     <section id="projects" className="section" aria-labelledby="projects-title">
       <div className="container">
         <div className="section__head" data-reveal>
-          <p className="eyebrow">Projects</p>
           <h2 id="projects-title">Things I've built</h2>
           <p className="lead">
             Code you can open and apps you can try, each with its own test suite.
@@ -104,7 +102,7 @@ function Projects() {
             style={stagger(1 + i)}
           >
             <span className="repo__text">
-              <span className="eyebrow">{project.eyebrow}</span>
+              <span className="repo__label">{project.label}</span>
               <span className="repo__name">{project.name}</span>
               <span className="repo__body">{project.body}</span>
             </span>
@@ -133,7 +131,6 @@ function Skills() {
     <section id="skills" className="section" aria-labelledby="skills-title">
       <div className="container">
         <div className="section__head" data-reveal>
-          <p className="eyebrow">Stack</p>
           <h2 id="skills-title">Tools I use</h2>
         </div>
         <dl className="skills-card stack" data-reveal style={stagger(1)}>
@@ -219,7 +216,6 @@ function Contact() {
       <div className="container">
         <div className="contact-card" data-reveal>
           <div className="contact-card__head">
-            <p className="eyebrow">Contact</p>
             <h2 id="contact-title">Open to remote US teams</h2>
             <p className="lead">
               Based in Tijuana on Pacific Time, working with distributed Agile

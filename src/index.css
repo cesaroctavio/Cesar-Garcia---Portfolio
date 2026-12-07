@@ -120,7 +120,7 @@ main:focus { outline: none; }
 @media (min-width: 40.0625rem) { .menu-sheet { left: auto; width: 420px; } }
 @media (min-width: 60.0625rem) { .menu-sheet, .menu-backdrop { display: none; } }
 
-/* Hero: centered, eyebrow pill, gradient phrase over a glow and a faint grid */
+/* Hero: centered, availability badge, gradient phrase over a glow and a faint grid */
 .hero { position: relative; isolation: isolate; display: grid; align-content: center; min-height: calc(100svh - var(--nav-h)); padding-block: var(--space-3xl) 0; }
 .hero__backdrop { position: absolute; inset: calc(-1 * var(--nav-h)) 0 auto; height: min(980px, 115svh); z-index: -1; pointer-events: none;
   background:
@@ -149,11 +149,10 @@ main:focus { outline: none; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: center; }
 .hero__demo { margin-top: calc(-1 * var(--space-xl)); animation: settle 800ms var(--ease-out) 400ms both; }
 
-/* Eyebrow: small accent label above a heading; the pill version sits on the hero */
-.eyebrow { font: 600 var(--text-xs)/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-accent); }
-.eyebrow--pill { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 8px 14px; border: 1px solid color-mix(in oklab, var(--color-accent) 32%, transparent); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-accent) 9%, transparent); letter-spacing: 0.06em; color: var(--color-focus); }
-:root[data-theme="light"] .eyebrow--pill { color: var(--color-accent); }
-.eyebrow__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-success); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-success) 22%, transparent); }
+/* Hero badge: availability, the one label on the page. Sentence case: no tracked uppercase (DESIGN.md). */
+.hero__badge { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 8px 14px; border: 1px solid color-mix(in oklab, var(--color-accent) 32%, transparent); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-accent) 9%, transparent); font: 600 var(--text-sm)/1.2 var(--font-body); color: var(--color-focus); }
+:root[data-theme="light"] .hero__badge { color: var(--color-accent); }
+.hero__badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-success); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-success) 22%, transparent); }
 .word { display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(0.3em); animation: word-in 700ms var(--ease-out) forwards; animation-delay: calc(var(--i, 0) * 60ms); }
 @keyframes word-in { to { opacity: 1; filter: blur(0); transform: none; } }
 .hero__fade { animation: fade-up 700ms var(--ease-out) both; animation-delay: var(--delay, 0ms); }
@@ -208,7 +207,6 @@ main:focus { outline: none; }
 .section { padding-block: var(--section-gap); }
 .section + .section { padding-top: 0; } /* stacked sections would otherwise add two gaps */
 .section__head { display: grid; gap: var(--space-md); margin-bottom: var(--space-2xl); }
-.section__head .eyebrow, .contact-card__head .eyebrow { margin-bottom: calc(-1 * var(--space-2xs)); }
 .section__head .lead { color: var(--color-ink-2); }
 
 /* Public repo: the one link to real, runnable code */
@@ -217,6 +215,7 @@ main:focus { outline: none; }
 .repo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .repo + .repo { margin-top: var(--space-md); }
 .repo__text { display: grid; gap: var(--space-2xs); flex: 1 1 32rem; }
+.repo__label { font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
 .repo__name { font: var(--display-weight) var(--text-xl)/1.15 var(--font-outlier); color: var(--color-ink); overflow-wrap: anywhere; }
 .repo__body { color: var(--color-ink-2); max-width: 68ch; }
 .repo-note { margin-top: var(--space-md); color: var(--color-muted); }
