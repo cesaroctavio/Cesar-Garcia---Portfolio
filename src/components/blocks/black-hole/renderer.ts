@@ -5,7 +5,7 @@ import { fragmentShader, INDIGO, vertexShader } from "./shader";
 const MAX_PIXELS = 2_600_000;
 const MIN_DPR = 0.5;
 // How far the text scrim fades out past the text, in CSS px.
-const SCRIM_FEATHER = 150;
+const SCRIM_FEATHER = 70;
 // Shadow radius per unit of lens length, in units of the canvas's short side (measured on screen).
 const SHADOW_PER_FOCAL = 0.145;
 
