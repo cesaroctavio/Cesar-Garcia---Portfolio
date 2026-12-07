@@ -145,9 +145,9 @@ export function HeroSection() {
       <HeroBackdrop />
       <div className="container hero__inner">
         <div className="hero__head">
-          <p className="eyebrow eyebrow--pill hero__fade">
-            <span className="eyebrow__dot" aria-hidden="true" />
-            Remote for US teams · Pacific Time
+          <p className="hero__badge hero__fade">
+            <span className="hero__badge-dot" aria-hidden="true" />
+            Remote for US teams, on Pacific Time
           </p>
           <h1 id="hero-title" className="hero__title">
             <span className="hero__line">
@@ -190,7 +190,6 @@ export function HeroSection() {
 
         <div id="experience" className="experience">
           <div className="section__head section__head--compact" data-reveal>
-            <p className="eyebrow">Experience</p>
             <h2>Where I've worked</h2>
             <p className="lead">Open a role for the details.</p>
           </div>

@@ -107,21 +107,21 @@ export const caseStudies: CaseStudy[] = [
 // Pet Grooming System and Barber System have private repos, so their cards link live demos, not GitHub.
 export const projects = [
   {
-    eyebrow: "Public code",
+    label: "Public code",
     href: "https://github.com/cesaroctavio/playwright-qa-demo",
     name: "playwright-qa-demo",
     body: "A public Playwright and TypeScript suite you can read and run: page objects, login shared through a setup project, negative paths, order-total checks, Axe scans and CI that publishes the report.",
     cta: "View on GitHub",
   },
   {
-    eyebrow: "Built and tested",
+    label: "Built and tested",
     href: "https://pet-grooming-system-sigma.vercel.app",
     name: "Pet Grooming System",
     body: "Online booking and a private admin for a one-person grooming salon, which I built end to end with Next.js, Postgres and Clerk. Playwright specs cover booking, slot limits, the groomer's daily flow and access control, and every finding from my own QA review was fixed.",
     cta: "Open live demo",
   },
   {
-    eyebrow: "Built and tested",
+    label: "Built and tested",
     href: "https://barber-system-ashy.vercel.app",
     name: "Barber System",
     body: "Online booking and a private admin for a multi-barber shop with per-chair schedules, client profiles and payments, built end to end with Next.js, Postgres and Clerk. Vitest and Playwright specs cover overlap prevention, booking, checkout, security headers and access control.",
