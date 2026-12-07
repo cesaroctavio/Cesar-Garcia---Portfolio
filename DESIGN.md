@@ -182,7 +182,7 @@ One saturated signal in a field of tinted neutrals; nothing is pure black or whi
 - **Code** (400, 0.875rem, 1.7): code samples only.
 
 ### Named Rules
-**The Plain Head Rule.** Headings are plain statements of content ("What happens when a check fails", "Problems I've solved"). No slogans, and no eyebrow or kicker label above them: the heading names the section on its own. The one label on the page is the hero's availability badge, in sentence case.
+**The Plain Head Rule.** Headings are plain statements of content ("What happens when a check fails", "Problems I've solved"). No slogans, and no eyebrow or kicker label above them: the heading names the section on its own. There are no labels on the page, the hero included.
 
 **The Mono Means Code Rule.** JetBrains Mono appears only inside real code or command output, never as a costume for labels or tool names.
 
@@ -209,10 +209,10 @@ Controls are pills (999px): buttons, chips, nav links, the nav bar itself. Conta
 ### Buttons
 Precise and calm.
 - **Shape:** pill (999px), 48px tall, 24px side padding, label type, icon at 18px with an 8px gap.
-- **Primary:** Night Signal Indigo fill with Night Signal Ink text. One per view where possible: Download CV (PDF).
-- **Quiet:** transparent with a Hairline Strong border and Instrument White text: Email me, Copy email.
+- **Primary:** Night Signal Indigo fill with Night Signal Ink text. One per view where possible: See my work in the hero, Email me in Contact.
+- **Quiet:** transparent with a Hairline Strong border and Instrument White text: Download CV (PDF) in the hero, Copy email.
 - **Hover / Focus:** fill shifts slightly toward ink; trailing arrows slide 3px. Focus is a 2px Night Signal Focus outline offset 3px.
-- **Naming:** each action has one name everywhere. "Download CV (PDF)" downloads the PDF, "Email me" opens mail, "Contact" goes to the contact section.
+- **Naming:** each action has one name everywhere. "See my work" goes to the work section, "Download CV (PDF)" downloads the PDF, "Email me" opens mail, "Contact" goes to the contact section.
 
 ### Chips
 - **Style:** transparent pill with a Hairline Strong border, Readout Grey label at 0.875rem. Used for tools in skills and case studies.
@@ -229,7 +229,7 @@ Precise and calm.
 A floating pill bar 12px below the top of the viewport: wordmark with a small indigo square on the left, text links in Margin Note, a theme toggle, and a solid Instrument White "Contact" pill that turns indigo when the contact section is active. Active links get a 18% indigo tint. Under 60rem the links move into a panel that unfolds from just under the bar over a dimmed, blurred page (full width on phones, a 420px card under the toggle on tablets). Each link has an icon tile, a chevron and an indigo dot on the current section, with Download CV and Email me side by side at the bottom. Motion: the burger's lines morph into an ✕, the panel reveals top-down with a clip-path (460 ms ease-out) while links cascade in 40 ms apart, and closing folds up from the first frame (ease-out, about 260 ms) with the links fading inside it, never leaving an empty panel behind. Links press in on tap. Tapping the dimmed page, Escape or the ✕ closes it; the bar stays above so the ✕ is always reachable. Scroll is locked on `<html>` (never `<body>`, which would unstick the nav) and focus moves with `preventScroll`. With reduced motion it's a plain fade.
 
 ### Hero
-Centred: an availability badge with a green dot ("Remote for US teams, on Pacific Time"), the two-line display title, the lead, then Download CV (PDF) and Email me. Behind it, in dark mode, a live black hole (a WebGL ray-marching shader, no libraries, in `src/components/blocks/black-hole/`): light bends around the horizon and crosses a slowly turning indigo disk. Its shadow is centred on the title and lead, and a soft pill-shaped scrim in the shader dims whatever passes behind the text, so the lead keeps AA contrast (`tests/hero-contrast.spec.ts` checks this at 1440, 768 and 390). On wide screens the disk wraps the title; under 768px the shadow fills the width. It fades in once its first frame is drawn and fades into Lab Night at the bottom of the backdrop. It pauses off screen and in a hidden tab, holds a still frame with reduced motion, lowers its resolution on slow devices, and holds a still frame if even the lowest resolution can't reach 15 fps. In light mode the hero shows a particle orbit instead (Canvas 2D, in `src/components/blocks/orbit/`): about 420 indigo dots, 220 on phones, turning in a tilted disk around the title and lead, with the inner ones faster. The disk opens up on narrow screens until it clears the text, and the dots drop to 20% opacity behind the text. Both backdrops share one loop (`src/components/blocks/backdrop/LiveBackdrop.tsx`) with the same pausing, reduced-motion and slow-device rules, and the glow stays visible under the transparent orbit. Dark mode without hardware WebGL keeps the indigo glow and the faded grid.
+Centred: the two-line display title, the lead, then See my work (to `#work`) and Download CV (PDF). No availability badge: the page shows the work to anyone, not only recruiters. Behind it, in dark mode, a live black hole (a WebGL ray-marching shader, no libraries, in `src/components/blocks/black-hole/`): light bends around the horizon and crosses a slowly turning indigo disk. Its shadow is centred on the title and lead, and a soft pill-shaped scrim in the shader dims whatever passes behind the text, so the lead keeps AA contrast (`tests/hero-contrast.spec.ts` checks this at 1440, 768 and 390). On wide screens the disk wraps the title. Under 768px the text fills the width, so a ring around it would sit wholly behind the scrim: the hole sits whole above the title instead (`placeBlackHole`), and the dark hero leaves room for it with extra top padding. It fades in once its first frame is drawn and fades into Lab Night at the bottom of the backdrop. It pauses off screen and in a hidden tab, holds a still frame with reduced motion, lowers its resolution on slow devices, and holds a still frame if even the lowest resolution can't reach 15 fps. In light mode the hero shows a particle orbit instead (Canvas 2D, in `src/components/blocks/orbit/`): about 420 indigo dots, 220 on phones, turning in a tilted disk around the title and lead, with the inner ones faster. The disk opens up on narrow screens until it clears the text, and the dots drop to 20% opacity behind the text. Both backdrops share one loop (`src/components/blocks/backdrop/LiveBackdrop.tsx`) with the same pausing, reduced-motion and slow-device rules, and the glow stays visible under the transparent orbit. Dark mode without hardware WebGL keeps the indigo glow and the faded grid.
 
 ### Checkpoint demo
 An animated, made-up QA app under the hero buttons (`src/components/demo/`). A tab bar (Runs, Trace, AI assistant, Ticket, Board, plus pause) sits over a window with a sidebar and one scene at a time. A fake cursor glides, clicks with a ripple, types and drags. The scenes tell one loop: a spec fails on the DE storefront, its trace shows a pricing 500, the AI assistant names the cause, a ticket is filed, and the board updates.
@@ -251,7 +251,7 @@ Problem, What I did, Result, then the tools as chips. The result line is the onl
 
 ### Do:
 - **Do** keep dark as the default theme and make light a remembered opt-in that applies before first paint.
-- **Do** use Night Signal Indigo for the primary action, the hero's second line, stat figures, the hero badge, active nav and tabs, and step numerals only.
+- **Do** use Night Signal Indigo for the primary action, the hero's second line, stat figures, active nav and tabs, and step numerals only.
 - **Do** show each number once, where it carries the most weight.
 - **Do** prefer a real artefact (a trace, a report, a spec, a photo) to a decorative stand-in.
 - **Do** respect reduced motion: reveals and the word blur-in render final state immediately, and the hero's backdrop (black hole or orbit) holds a still frame.

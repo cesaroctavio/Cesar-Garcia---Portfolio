@@ -5,7 +5,7 @@
 brand
 
 ## Users
-Recruiters (often non-technical), hiring managers, and other engineers evaluating my QA engineering skills, mostly for remote US roles. The top of the page has to make sense to anyone in seconds; the technical depth sits below for those who want it. All of them are looking for clear evidence of technical competence, problem-solving, and attention to detail, and most want to end by downloading the CV or getting in touch.
+Anyone who wants to see my work: teammates, other QA engineers, people outside my company, and recruiters or hiring managers. The top of the page has to make sense to anyone in seconds; the technical depth sits below for those who want it. All of them are looking for clear evidence of technical competence, problem-solving, and attention to detail. The page leads with the work; the CV and email are there for whoever needs them, without the page reading like a job ad.
 
 ## Product Purpose
 To showcase my professional experience, skills, and projects as a Senior QA Engineer. It serves as an interactive resume that demonstrates both my technical capabilities and my aesthetic sensibilities.

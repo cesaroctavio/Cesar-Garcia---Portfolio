@@ -1,8 +1,15 @@
 /**
  * Where a hero backdrop centres itself, in CSS px inside its canvas: a centre and radius, and
  * the box of text that sits on top of it (centre and size), which the backdrop keeps quiet behind.
+ * `feather` is how far that quiet zone fades out past the text; each backdrop has its own default.
  */
-export type Frame = { x: number; y: number; r: number; text: { x: number; y: number; w: number; h: number } };
+export type Frame = {
+  x: number;
+  y: number;
+  r: number;
+  text: { x: number; y: number; w: number; h: number };
+  feather?: number;
+};
 
 /** What `LiveBackdrop` drives: a canvas renderer that knows nothing about React or timing. */
 export type BackdropRenderer = {

@@ -58,6 +58,13 @@ test("CV downloads as a PDF", async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
 });
 
+test("hero leads to the work, and no copy is aimed at remote US roles", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#hero").getByRole("link", { name: "See my work" })).toHaveAttribute("href", "#work");
+  await expect(page.locator("body")).not.toContainText(/remote|US teams|Pacific Time/i);
+  await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /remote/i);
+});
+
 test("contact card offers email, CV and copy", async ({ page }) => {
   await page.goto("/#contact");
   const contact = page.locator("#contact");
