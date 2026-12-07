@@ -236,9 +236,10 @@ An animated, made-up QA app under the hero buttons (`src/components/demo/`). A t
 - **Honesty:** the app is invented and says so in a caption under the window. Any number that describes Cesar's work is real (55 specs, 17 storefronts); IDs and durations are obvious filler.
 - **Motion:** each scene renders from one clock value, so pausing and reduced motion are exact. It autoplays about every 7 seconds, pauses on mouse hover over the window, off screen (under 30% visible), in a hidden browser tab, and with the pause button. With reduced motion there is no autoplay and no cursor, and each tab shows its end state.
 - **Size:** laid out at 1100 by 620 and scaled to fit. Under 60rem it drops the sidebar and uses 760 by 560; under 40rem it uses a one-column 360 by 544 layout that keeps each scene's story and drops its extras (page screenshot, severity, the "To test" column, column counts, card tags). Both keep the scale near 1, so from 375px up its text renders at 10px or more (a spec checks it). On phones inactive tabs show only their icon.
+- **Own scale:** the demo is a picture of another app, so it keeps its own sizes in `demo.css` instead of the page tokens: text 10.5 to 22px (mostly 12 and 13px, the stage scale lifts it), radii 2 to 20px (10px rows, 14px panels, 999px for its one pill). Change them there, not in `tokens.css`.
 
 ### Stats Band
-Four real figures from the CV (years in QA, countries, Playwright specs, page object files) in Satoshi Black with an indigo gradient, centred in one translucent card. Numbers count up once on first view and render instantly with reduced motion.
+Four real figures from the CV (years in QA, countries, Playwright specs, page object files) in Satoshi Black with an indigo gradient, centred in one translucent card. Numbers render as their final values from the first paint (prerendered, no count-up), so a skim or a screenshot always reads the real figure.
 
 ### Experience Index
 A list of roles inside one card: period, company and title, a one-line proof, and a plus toggle. Opening a role reveals bullet evidence with the real numbers in bold.
@@ -253,7 +254,7 @@ Problem, What I did, Result, then the tools as chips. The result line is the onl
 - **Do** use Night Signal Indigo for the primary action, the hero's second line, stat figures, the hero badge, active nav and tabs, and step numerals only.
 - **Do** show each number once, where it carries the most weight.
 - **Do** prefer a real artefact (a trace, a report, a spec, a photo) to a decorative stand-in.
-- **Do** respect reduced motion: reveals, the word blur-in and the count-up all render final state immediately, and the hero's backdrop (black hole or orbit) holds a still frame.
+- **Do** respect reduced motion: reveals and the word blur-in render final state immediately, and the hero's backdrop (black hole or orbit) holds a still frame.
 - **Do** cover every interactive flow with a Playwright spec (`npm run test:e2e`).
 
 ### Don't:

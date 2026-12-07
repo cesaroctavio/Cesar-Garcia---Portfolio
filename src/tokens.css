@@ -19,7 +19,7 @@
   --shadow-nav: 0 16px 40px -24px rgb(6 5 12 / 0.6);
   --font-display: "Satoshi", "Figtree", ui-sans-serif, system-ui, sans-serif; --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif; --font-outlier: "JetBrains Mono", ui-monospace, monospace;
   --display-weight: 900; --nav-h: 84px;
-  --radius-card: 24px; --radius-md: 16px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --radius-feature: 32px; --radius-card: 24px; --radius-md: 16px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
   --tracking-display: -0.01em;
 }
 

@@ -201,10 +201,11 @@ export function HeroSection() {
                 <details className="role__details" open={i === 0}>
                   <summary className="role__summary">
                     <span className="role__period num">{exp.period}</span>
-                    <span className="role__name">
-                      <h3 className="role__company">{exp.company}</h3>
+                    {/* A heading may sit directly in <summary>, not inside a span. */}
+                    <h3 className="role__name">
+                      <span className="role__company">{exp.company}</span>{" "}
                       <span className="role__title">{exp.role}</span>
-                    </span>
+                    </h3>
                     <span className="role__proof">{exp.proof}</span>
                     <Plus className="role__icon" aria-hidden="true" />
                   </summary>
