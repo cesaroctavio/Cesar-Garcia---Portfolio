@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  ArrowDown,
   ArrowUpRight,
   Briefcase,
   ChevronRight,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import { contactEmail, cv, experiences, menuItems, stats } from "@/content";
 import { CheckpointDemo } from "@/components/demo/CheckpointDemo";
-import { BlackHole } from "@/components/blocks/black-hole/BlackHole";
+import { BlackHole, placeBlackHole } from "@/components/blocks/black-hole/BlackHole";
 import { placeOnText } from "@/components/blocks/backdrop/place";
 import { Orbit } from "@/components/blocks/orbit/Orbit";
 
@@ -131,7 +132,7 @@ function HeroBackdrop() {
   return (
     <div className="hero__backdrop" data-sky={sky} aria-hidden="true">
       {!mounted ? null : dark ? (
-        <BlackHole key="dark" onReady={setReady} place={placeOnText} />
+        <BlackHole key="dark" onReady={setReady} place={placeBlackHole} />
       ) : (
         <Orbit key="light" onReady={setReady} place={placeOnText} />
       )}
@@ -145,10 +146,6 @@ export function HeroSection() {
       <HeroBackdrop />
       <div className="container hero__inner">
         <div className="hero__head">
-          <p className="hero__badge hero__fade">
-            <span className="hero__badge-dot" aria-hidden="true" />
-            Remote for US teams, on Pacific Time
-          </p>
           <h1 id="hero-title" className="hero__title">
             <span className="hero__line">
               <Words text="Senior QA" start={0} />
@@ -170,13 +167,13 @@ export function HeroSection() {
               className="hero__actions hero__fade"
               style={{ "--delay": "300ms" } as React.CSSProperties}
             >
-              <a className="btn" href={cv.href} download>
+              <a className="btn" href="#work">
+                See my work
+                <ArrowDown className="btn__arrow btn__arrow--down" aria-hidden="true" />
+              </a>
+              <a className="btn btn--quiet" href={cv.href} download>
                 <Download aria-hidden="true" />
                 {cv.label}
-              </a>
-              <a className="btn btn--quiet" href={`mailto:${contactEmail}`}>
-                Email me
-                <ArrowUpRight className="btn__arrow" aria-hidden="true" />
               </a>
             </div>
           </div>

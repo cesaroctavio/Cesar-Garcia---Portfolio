@@ -106,7 +106,7 @@ export function createRenderer(canvas: HTMLCanvasElement): BackdropRenderer | nu
     gl.uniform1f(uFocal, placed.r / side / SHADOW_PER_FOCAL);
     // Device px with the origin at the bottom left, as gl_FragCoord-style vUv * uRes expects.
     gl.uniform4f(uBox, t.x * scale, (h - t.y) * scale, (t.w / 2) * scale, (t.h / 2) * scale);
-    gl.uniform1f(uFeather, SCRIM_FEATHER * scale);
+    gl.uniform1f(uFeather, (placed.feather ?? SCRIM_FEATHER) * scale);
   };
 
   const resize = () => {

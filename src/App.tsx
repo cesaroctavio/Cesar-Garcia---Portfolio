@@ -216,10 +216,10 @@ function Contact() {
       <div className="container">
         <div className="contact-card" data-reveal>
           <div className="contact-card__head">
-            <h2 id="contact-title">Open to remote US teams</h2>
+            <h2 id="contact-title">Get in touch</h2>
             <p className="lead">
-              Based in Tijuana on Pacific Time, working with distributed Agile
-              teams in the US and offshore. B.Eng. in Computer Engineering.
+              Based in Tijuana, Mexico. Write about a project, a testing
+              question or anything on this page.
             </p>
           </div>
           <div className="contact-card__actions">
