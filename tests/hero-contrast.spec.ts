@@ -24,12 +24,15 @@ for (const viewport of [
 
     // Let the canvas fade in, then hide the text so only the sky behind it is measured.
     await page.waitForTimeout(1200);
-    await page.addStyleTag({ content: ".hero__title, .hero__lede { visibility: hidden !important; }" });
+    // The links keep their own backing, so only their glyphs are hidden.
+    await page.addStyleTag({ content: ".hero__title, .hero__lede { visibility: hidden !important; } .hero__links a { color: transparent !important; text-decoration-color: transparent !important; }" });
 
-    for (const selector of [".hero__title", ".hero__lede"]) {
+    for (const selector of [".hero__title", ".hero__lede", ".hero__links a >> nth=0", ".hero__links a >> nth=1"]) {
       const box = await page.locator(selector).boundingBox();
       expect(box).not.toBeNull();
-      const shot = await page.screenshot({ clip: box! });
+      // For a link, only its line of text, not the whole 44px target.
+      const clip = selector.includes("links") ? { ...box!, y: box!.y + box!.height / 2 - 10, height: 20 } : box!;
+      const shot = await page.screenshot({ clip });
       const p95 = await page.evaluate(async (base64) => {
         const image = new Image();
         image.src = `data:image/png;base64,${base64}`;

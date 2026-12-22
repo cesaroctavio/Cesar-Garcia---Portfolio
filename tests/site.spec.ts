@@ -95,6 +95,47 @@ test("the mobile menu with Projects fits a 360x640 phone without scrolling", asy
   expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
 });
 
+for (const width of [360, 375, 390]) {
+  test(`the ${width}px phone bar has Contact beside the whole name`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const contact = nav.getByRole("link", { name: "Contact" });
+    expect(Math.round((await contact.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+    expect(await nav.locator(".wordmark__text").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("under 360px the bar drops Contact and keeps the whole name", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav.locator(".site-nav__action")).toBeHidden();
+  expect(await nav.locator(".wordmark__text").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("Contact in the phone bar also closes an open menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Contact" }).click();
+  await expect(page.getByRole("dialog", { name: "Site menu" })).toBeHidden();
+  await expect(page.locator("#contact")).toBeInViewport();
+});
+
+test("the hero links to LinkedIn and GitHub with full-height targets", async ({ page }) => {
+  await page.goto("/");
+  for (const [name, href] of [
+    ["LinkedIn", "https://www.linkedin.com/in/cesar-ogs/"],
+    ["GitHub", "https://github.com/cesaroctavio"],
+  ]) {
+    const link = page.locator("#hero").getByRole("link", { name: `${name} (opens in a new tab)` });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test("CV downloads as a PDF", async ({ page }) => {
   await page.goto("/");
   const download = page.waitForEvent("download");

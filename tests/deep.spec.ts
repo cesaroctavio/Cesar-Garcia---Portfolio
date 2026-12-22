@@ -393,7 +393,8 @@ test.describe("Checkpoint demo", () => {
     const tab = (name: string) => page.getByRole("tab", { name });
     await expect(page.locator(".cp:not([data-paused])")).toHaveCount(1);
 
-    await page.locator("#hero").getByRole("link", { name: "Download CV (PDF)" }).focus();
+    // The GitHub profile link is the last stop before the demo.
+    await page.locator("#hero").getByRole("link", { name: "GitHub (opens in a new tab)" }).focus();
     await page.keyboard.press("Tab");
     await expect(tab("Runs")).toBeFocused();
     await letRun(page);

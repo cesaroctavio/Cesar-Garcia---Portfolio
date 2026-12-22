@@ -14,7 +14,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { contactEmail, cv, experiences, menuItems, stats } from "@/content";
+import { contactEmail, contacts, cv, experiences, menuItems, stats } from "@/content";
 import { CheckpointDemo } from "@/components/demo/CheckpointDemo";
 import { BlackHole, placeBlackHole } from "@/components/blocks/black-hole/BlackHole";
 import { placeOnText } from "@/components/blocks/backdrop/place";
@@ -175,6 +175,16 @@ export function HeroSection() {
                 <Download aria-hidden="true" />
                 {cv.label}
               </a>
+              <ul className="footer__links hero__links">
+                {contacts.map((contact) => (
+                  <li key={contact.href}>
+                    <a className="text-link" href={contact.href} target="_blank" rel="noopener noreferrer">
+                      {contact.label}
+                      <span className="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
@@ -440,6 +450,7 @@ export const HeroHeader = () => {
             className="site-nav__action"
             href="#contact"
             aria-current={activeSection === "contact" ? "location" : undefined}
+            onClick={() => closeMenu(false)}
           >
             Contact
           </a>
