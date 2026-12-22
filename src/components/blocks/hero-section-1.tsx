@@ -159,9 +159,8 @@ export function HeroSection() {
               className="lead hero__lede hero__fade"
               style={{ "--delay": "200ms" } as React.CSSProperties}
             >
-              I'm Cesar Garcia. I began as a developer, testing my own work,
-              and the testing part won. Today I build the Playwright suites
-              behind Thermo Fisher's storefront releases.
+              I'm Cesar Garcia. I build and maintain Playwright suites for
+              online stores. I started as a developer, and the testing part won.
             </p>
             <div
               className="hero__actions hero__fade"

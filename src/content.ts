@@ -15,7 +15,7 @@ export const menuItems = [
 // Real figures, kept in sync with the CV. Update here and the stats band follows.
 export const stats = [
   { value: 7, suffix: "+", label: "years in QA", note: "Dev, manual, then automation" },
-  { value: 17, label: "countries", note: "Thermo Fisher storefronts" },
+  { value: 17, label: "countries", note: "Online storefronts" },
   { value: 55, label: "Playwright specs", note: "B2B and B2C journeys" },
   { value: 60, label: "page object files", note: "Shared across the suite" },
 ];
