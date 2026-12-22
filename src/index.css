@@ -296,9 +296,18 @@ main:focus { outline: none; }
   .to-top { display: none; }
 }
 
-/* Phones, dark: the black hole sits above the title (placeBlackHole), so leave it room. */
+/* Phones, dark: the black hole sits above the title (placeBlackHole), so leave it room. The room
+   shrinks with the screen so both hero buttons stay on the first one. */
 @media (max-width: 47.99rem) {
-  :root:not([data-theme="light"]) .hero { padding-top: calc(var(--space-xl) + 12.5rem); }
+  :root:not([data-theme="light"]) .hero { padding-top: calc(var(--space-xl) + clamp(6rem, 100svh - 32rem, 12.5rem)); }
+}
+@media (max-width: 47.99rem) and (max-height: 47rem) {
+  :root:not([data-theme="light"]) .hero__head { gap: var(--space-md); }
+  :root:not([data-theme="light"]) .hero__row { gap: var(--space-lg); }
+}
+/* Too short for a hole above the title (landscape, 200% zoom): it wraps the title, as on desktop. */
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  :root:not([data-theme="light"]) .hero { padding-top: var(--space-xs); }
 }
 
 @media (max-width: 40rem) {
