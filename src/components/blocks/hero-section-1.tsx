@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   FolderKanban,
+  Hammer,
   Mail,
   Moon,
   Plus,
@@ -227,6 +228,7 @@ export function HeroSection() {
 const menuIcons: Record<string, LucideIcon> = {
   "#experience": Briefcase,
   "#work": FolderKanban,
+  "#projects": Hammer,
   "#skills": Wrench,
   "#contact": Mail,
 };
@@ -253,7 +255,7 @@ export const HeroHeader = () => {
   React.useEffect(() => {
     // The active section is the last one whose top has passed a reading line at 40% of the
     // viewport. A fixed band near the top misread sections separated by tall padding.
-    const sectionIds = ["hero", "experience", "work", "skills", "contact"];
+    const sectionIds = ["hero", "experience", "work", "projects", "skills", "contact"];
     let frame = 0;
 
     const update = () => {
@@ -383,7 +385,15 @@ export const HeroHeader = () => {
 
     document.addEventListener("keydown", handleKeyDown);
 
+    // Past 60rem CSS hides the sheet and its toggle, so close it or the page stays locked.
+    const narrow = window.matchMedia("(max-width: 60rem)");
+    const handleWiden = () => {
+      if (!narrow.matches) closeMenu(false);
+    };
+    narrow.addEventListener("change", handleWiden);
+
     return () => {
+      narrow.removeEventListener("change", handleWiden);
       document.removeEventListener("keydown", handleKeyDown);
       if (shouldRestoreFocusRef.current) {
         const restoreTarget =

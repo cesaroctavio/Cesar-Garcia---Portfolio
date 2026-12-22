@@ -66,6 +66,7 @@ export function CheckpointDemo() {
   const [{ index, run }, setScene] = React.useState({ index: 0, run: 0 });
   const [userPaused, setUserPaused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
+  const [keyboardHeld, setKeyboardHeld] = React.useState(false);
   const [visible, setVisible] = React.useState(false);
   const [pageHidden, setPageHidden] = React.useState(false);
   const reduced = useReducedMotion();
@@ -76,7 +77,7 @@ export function CheckpointDemo() {
   const tabRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
 
   const scene = SCENES[index];
-  const playing = booted && visible && !hovered && !userPaused && !pageHidden && !reduced;
+  const playing = booted && visible && !hovered && !keyboardHeld && !userPaused && !pageHidden && !reduced;
   const next = React.useCallback(
     () => setScene((s) => ({ index: (s.index + 1) % SCENES.length, run: s.run + 1 })),
     [],
@@ -141,7 +142,13 @@ export function CheckpointDemo() {
   const Scene = scene.Scene;
 
   return (
-    <figure className="cp" data-paused={!playing || undefined}>
+    // Keyboard focus holds the autoplay; :focus-visible leaves mouse clicks and taps out.
+    <figure
+      className="cp"
+      data-paused={!playing || undefined}
+      onFocus={(e) => setKeyboardHeld(e.target.matches(":focus-visible"))}
+      onBlur={() => setKeyboardHeld(false)}
+    >
       <div className="cp-bar">
         <div className="cp-tabs" role="tablist" aria-label="Checkpoint demo scenes" onKeyDown={onTabKey}>
           {SCENES.map((s, i) => {
@@ -179,7 +186,11 @@ export function CheckpointDemo() {
           <button
             type="button"
             className="cp-pause"
-            onClick={() => setUserPaused((p) => !p)}
+            onClick={() => {
+              setUserPaused(!userPaused);
+              // Pressing Play is an explicit request: it wins over the keyboard hold.
+              if (userPaused) setKeyboardHeld(false);
+            }}
             aria-label={userPaused ? "Play demo" : "Pause demo"}
           >
             {userPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}

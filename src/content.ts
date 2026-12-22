@@ -8,6 +8,7 @@ export const contactEmail = "garcia.cpu@gmail.com";
 export const menuItems = [
   { name: "Experience", href: "#experience" },
   { name: "Work", href: "#work" },
+  { name: "Projects", href: "#projects" },
   { name: "Skills", href: "#skills" },
   { name: "Contact", href: "#contact" },
 ];

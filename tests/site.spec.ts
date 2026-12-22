@@ -51,6 +51,50 @@ test.describe("mobile menu", () => {
   });
 });
 
+test("an open menu closes and unlocks the page when the screen turns wide", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.locator("#main-content")).toHaveAttribute("inert", "");
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator("#main-content")).not.toHaveAttribute("inert");
+  await expect(page.locator("#main-content")).not.toHaveAttribute("aria-hidden");
+  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+  await expect(page.locator(".site-nav__toggle")).not.toBeFocused();
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(page.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("dialog", { name: "Site menu" })).toBeHidden();
+});
+
+test("the desktop menu with Projects fits at its narrowest width", async ({ page }) => {
+  await page.setViewportSize({ width: 961, height: 700 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav.locator(".site-nav__link")).toHaveText(["Experience", "Work", "Projects", "Skills"]);
+  // Every control sits inside the bar, on one row, without overlapping its neighbour.
+  const bar = (await nav.boundingBox())!;
+  let right = bar.x;
+  for (const item of await nav.locator(".wordmark, .site-nav__link, .theme-toggle, .site-nav__action").all()) {
+    const box = (await item.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(right);
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+    right = box.x + box.width;
+  }
+  expect(right).toBeLessThanOrEqual(bar.x + bar.width);
+});
+
+test("the mobile menu with Projects fits a 360x640 phone without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const sheet = page.getByRole("dialog", { name: "Site menu" });
+  await expect(sheet.locator(".menu-sheet__link")).toHaveText(["Experience", "Work", "Projects", "Skills", "Contact"]);
+  await expect(sheet.getByRole("link", { name: "Email me" })).toBeInViewport({ ratio: 1 });
+  expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+});
+
 test("CV downloads as a PDF", async ({ page }) => {
   await page.goto("/");
   const download = page.waitForEvent("download");
