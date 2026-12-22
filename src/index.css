@@ -41,7 +41,7 @@ main:focus { outline: none; }
 
 /* Nav: edge-aligned */
 .site-nav { position: sticky; top: 0; z-index: var(--z-sticky-nav); padding-top: var(--space-sm); }
-.site-nav__bar { position: relative; z-index: calc(var(--z-modal) + 1); display: flex; align-items: center; gap: var(--space-lg); min-height: 60px; padding: 0 8px 0 var(--space-lg); border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-paper-2) 78%, transparent); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); transition: border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-long) var(--ease-out); animation: nav-in 700ms var(--ease-out) both; }
+.site-nav__bar { container-type: inline-size; position: relative; z-index: calc(var(--z-modal) + 1); display: flex; align-items: center; gap: var(--space-lg); min-height: 60px; padding: 0 8px 0 var(--space-lg); border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-paper-2) 78%, transparent); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); transition: border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-long) var(--ease-out); animation: nav-in 700ms var(--ease-out) both; }
 .site-nav[data-scrolled="true"] .site-nav__bar { border-color: var(--color-rule-2); box-shadow: var(--shadow-nav); }
 @keyframes nav-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 .wordmark { display: inline-flex; align-items: center; min-width: 0; min-height: 44px; gap: var(--space-xs); font: var(--display-weight) var(--text-lg)/1 var(--font-display); color: var(--color-ink); text-decoration: none; white-space: nowrap; }
@@ -149,6 +149,11 @@ main:focus { outline: none; }
 .hero__lede { color: var(--color-ink-2); max-width: 42ch; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: center; }
 .hero__demo { margin-top: calc(-1 * var(--space-xl)); animation: settle 800ms var(--ease-out) 400ms both; }
+/* The profile links take their own row under the buttons; .hero__row outranks the footer's alignment. */
+/* The black hole's ring passes behind them on wide screens: one soft patch of paper keeps them AA. */
+.hero__row .hero__links { flex: 1 1 100%; justify-content: center; background: radial-gradient(9rem 1.5rem, color-mix(in oklab, var(--color-paper) 88%, transparent) 60%, transparent); }
+/* They add a row, so on wide screens the demo gives some of the gap back. */
+@media (min-width: 60.0625rem) { .hero__demo { margin-top: calc(-1 * (var(--space-xl) + var(--space-md))); } }
 
 .word { display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(0.3em); animation: word-in 700ms var(--ease-out) forwards; animation-delay: calc(var(--i, 0) * 60ms); }
 @keyframes word-in { to { opacity: 1; filter: blur(0); transform: none; } }
@@ -296,13 +301,24 @@ main:focus { outline: none; }
   .to-top { display: none; }
 }
 
-/* Phones, dark: the black hole sits above the title (placeBlackHole), so leave it room. */
+/* Phones, dark: the black hole sits above the title (placeBlackHole), so leave it room. The room
+   shrinks with the screen so both hero buttons stay on the first one. */
 @media (max-width: 47.99rem) {
-  :root:not([data-theme="light"]) .hero { padding-top: calc(var(--space-xl) + 12.5rem); }
+  :root:not([data-theme="light"]) .hero { padding-top: calc(var(--space-xl) + clamp(6rem, 100svh - 32rem, 12.5rem)); }
+}
+@media (max-width: 47.99rem) and (max-height: 47rem) {
+  :root:not([data-theme="light"]) .hero__head { gap: var(--space-md); }
+  :root:not([data-theme="light"]) .hero__row { gap: var(--space-lg); }
+}
+/* Too short for a hole above the title (landscape, 200% zoom): it wraps the title, as on desktop. */
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  :root:not([data-theme="light"]) .hero { padding-top: var(--space-xs); }
 }
 
 @media (max-width: 40rem) {
-  .site-nav__action { display: none; }
+  .site-nav__bar { gap: var(--space-xs); padding-left: var(--space-md); }
+  .site-nav__end { gap: 0; }
+  .site-nav__action { padding: 0 var(--space-md); }
   .hero__actions .btn { flex: 1 1 100%; }
   .contact-card { padding: var(--space-xl) var(--space-md); border-radius: var(--radius-card); }
   .contact-card__actions .btn { flex: 1 1 100%; }
@@ -312,6 +328,15 @@ main:focus { outline: none; }
   .roles { padding: var(--space-2xs); }
   .stat { padding: var(--space-lg) var(--space-sm); }
 
+}
+
+/* Up to 384px the full-size name and Contact don't fit side by side. */
+@media (max-width: 24rem) {
+  .wordmark { font-size: var(--text-md); }
+}
+/* Under a 360px screen (or with very large text) there is no room for Contact; the menu has it. */
+@container (max-width: 18.8125em) {
+  .site-nav__action { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

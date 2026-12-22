@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   FolderKanban,
+  Hammer,
   Mail,
   Moon,
   Plus,
@@ -13,7 +14,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { contactEmail, cv, experiences, menuItems, stats } from "@/content";
+import { contactEmail, contacts, cv, experiences, menuItems, stats } from "@/content";
 import { CheckpointDemo } from "@/components/demo/CheckpointDemo";
 import { BlackHole, placeBlackHole } from "@/components/blocks/black-hole/BlackHole";
 import { placeOnText } from "@/components/blocks/backdrop/place";
@@ -159,9 +160,8 @@ export function HeroSection() {
               className="lead hero__lede hero__fade"
               style={{ "--delay": "200ms" } as React.CSSProperties}
             >
-              I'm Cesar Garcia. I began as a developer, testing my own work,
-              and the testing part won. Today I build the Playwright suites
-              behind Thermo Fisher's storefront releases.
+              I'm Cesar Garcia. I build and maintain Playwright suites for
+              online stores. I started as a developer, and the testing part won.
             </p>
             <div
               className="hero__actions hero__fade"
@@ -175,6 +175,16 @@ export function HeroSection() {
                 <Download aria-hidden="true" />
                 {cv.label}
               </a>
+              <ul className="footer__links hero__links">
+                {contacts.map((contact) => (
+                  <li key={contact.href}>
+                    <a className="text-link" href={contact.href} target="_blank" rel="noopener noreferrer">
+                      {contact.label}
+                      <span className="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
@@ -228,6 +238,7 @@ export function HeroSection() {
 const menuIcons: Record<string, LucideIcon> = {
   "#experience": Briefcase,
   "#work": FolderKanban,
+  "#projects": Hammer,
   "#skills": Wrench,
   "#contact": Mail,
 };
@@ -254,7 +265,7 @@ export const HeroHeader = () => {
   React.useEffect(() => {
     // The active section is the last one whose top has passed a reading line at 40% of the
     // viewport. A fixed band near the top misread sections separated by tall padding.
-    const sectionIds = ["hero", "experience", "work", "skills", "contact"];
+    const sectionIds = ["hero", "experience", "work", "projects", "skills", "contact"];
     let frame = 0;
 
     const update = () => {
@@ -384,7 +395,15 @@ export const HeroHeader = () => {
 
     document.addEventListener("keydown", handleKeyDown);
 
+    // Past 60rem CSS hides the sheet and its toggle, so close it or the page stays locked.
+    const narrow = window.matchMedia("(max-width: 60rem)");
+    const handleWiden = () => {
+      if (!narrow.matches) closeMenu(false);
+    };
+    narrow.addEventListener("change", handleWiden);
+
     return () => {
+      narrow.removeEventListener("change", handleWiden);
       document.removeEventListener("keydown", handleKeyDown);
       if (shouldRestoreFocusRef.current) {
         const restoreTarget =
@@ -431,6 +450,7 @@ export const HeroHeader = () => {
             className="site-nav__action"
             href="#contact"
             aria-current={activeSection === "contact" ? "location" : undefined}
+            onClick={() => closeMenu(false)}
           >
             Contact
           </a>

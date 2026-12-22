@@ -16,8 +16,12 @@ export function placeBlackHole(canvas: HTMLCanvasElement): Frame | null {
   const width = canvas.getBoundingClientRect().width;
   if (!frame) return null;
   if (width >= 768) return { ...frame, r: frame.r * WIDE_SCALE };
-  const r = width * NARROW_RADIUS;
+  // Same query as index.css: on a short screen there is no room left above the title.
+  if (window.matchMedia("(max-height: 30rem)").matches) return { ...frame, r: frame.text.w * 0.37 * WIDE_SCALE };
   const textTop = frame.text.y - frame.text.h / 2;
+  // The hole spans about 2.55 radii from its top edge to the title; keep all of it below the nav.
+  const navHeight = parseFloat(getComputedStyle(canvas).getPropertyValue("--nav-h"));
+  const r = Math.min(width * NARROW_RADIUS, (textTop - navHeight) / 2.55);
   return { ...frame, x: width / 2, y: textTop - r * 1.45, r, feather: 32 };
 }
 

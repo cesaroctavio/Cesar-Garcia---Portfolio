@@ -51,6 +51,91 @@ test.describe("mobile menu", () => {
   });
 });
 
+test("an open menu closes and unlocks the page when the screen turns wide", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.locator("#main-content")).toHaveAttribute("inert", "");
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator("#main-content")).not.toHaveAttribute("inert");
+  await expect(page.locator("#main-content")).not.toHaveAttribute("aria-hidden");
+  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+  await expect(page.locator(".site-nav__toggle")).not.toBeFocused();
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(page.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("dialog", { name: "Site menu" })).toBeHidden();
+});
+
+test("the desktop menu with Projects fits at its narrowest width", async ({ page }) => {
+  await page.setViewportSize({ width: 961, height: 700 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav.locator(".site-nav__link")).toHaveText(["Experience", "Work", "Projects", "Skills"]);
+  // Every control sits inside the bar, on one row, without overlapping its neighbour.
+  const bar = (await nav.boundingBox())!;
+  let right = bar.x;
+  for (const item of await nav.locator(".wordmark, .site-nav__link, .theme-toggle, .site-nav__action").all()) {
+    const box = (await item.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(right);
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+    right = box.x + box.width;
+  }
+  expect(right).toBeLessThanOrEqual(bar.x + bar.width);
+});
+
+test("the mobile menu with Projects fits a 360x640 phone without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const sheet = page.getByRole("dialog", { name: "Site menu" });
+  await expect(sheet.locator(".menu-sheet__link")).toHaveText(["Experience", "Work", "Projects", "Skills", "Contact"]);
+  await expect(sheet.getByRole("link", { name: "Email me" })).toBeInViewport({ ratio: 1 });
+  expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+});
+
+for (const width of [360, 375, 390]) {
+  test(`the ${width}px phone bar has Contact beside the whole name`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const contact = nav.getByRole("link", { name: "Contact" });
+    expect(Math.round((await contact.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+    expect(await nav.locator(".wordmark__text").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("under 360px the bar drops Contact and keeps the whole name", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav.locator(".site-nav__action")).toBeHidden();
+  expect(await nav.locator(".wordmark__text").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("Contact in the phone bar also closes an open menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Contact" }).click();
+  await expect(page.getByRole("dialog", { name: "Site menu" })).toBeHidden();
+  await expect(page.locator("#contact")).toBeInViewport();
+});
+
+test("the hero links to LinkedIn and GitHub with full-height targets", async ({ page }) => {
+  await page.goto("/");
+  for (const [name, href] of [
+    ["LinkedIn", "https://www.linkedin.com/in/cesar-ogs/"],
+    ["GitHub", "https://github.com/cesaroctavio"],
+  ]) {
+    const link = page.locator("#hero").getByRole("link", { name: `${name} (opens in a new tab)` });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test("CV downloads as a PDF", async ({ page }) => {
   await page.goto("/");
   const download = page.waitForEvent("download");

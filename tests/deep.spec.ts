@@ -148,7 +148,7 @@ test.describe("navigation", () => {
     test.skip(isMobile, "desktop nav links collapse into the menu on small screens");
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Primary" });
-    for (const name of ["Experience", "Work", "Skills"]) {
+    for (const name of ["Experience", "Work", "Projects", "Skills"]) {
       const link = nav.getByRole("link", { name, exact: true });
       await link.click();
       await scrollSettled(page);
@@ -172,6 +172,12 @@ test.describe("navigation", () => {
       window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - innerHeight * 0.3, behavior: "instant" });
     });
     await expect(current).toHaveText("Work");
+
+    await page.evaluate(() => {
+      const heading = document.getElementById("projects-title")!;
+      window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - innerHeight * 0.2, behavior: "instant" });
+    });
+    await expect(current).toHaveText("Projects");
 
     // At the very bottom the last section wins even if it never reaches the reading line.
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
@@ -343,6 +349,13 @@ test("the Barber System live demo is linked from Projects", async ({ page }) => 
 test.describe("Checkpoint demo", () => {
   const selectedTab = (page: Page) => page.locator('.cp-tab[aria-selected="true"]');
 
+  // About 9 s of fake time with the window on screen: tabbing to a tab can leave it below the fold.
+  async function letRun(page: Page) {
+    await page.locator(".cp-viewport").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(200);
+    await page.clock.runFor(9_000);
+  }
+
   test("tabs switch scenes by click and by arrow keys", async ({ page }) => {
     await page.goto("/");
     const tabs = page.getByRole("tablist", { name: "Checkpoint demo scenes" }).getByRole("tab");
@@ -369,6 +382,59 @@ test.describe("Checkpoint demo", () => {
     await expect(selectedTab(page)).toHaveText("Trace");
     await page.getByRole("button", { name: "Play demo" }).click();
     await expect(selectedTab(page)).toHaveText("AI assistant", { timeout: 12_000 });
+  });
+
+  test("keyboard focus holds the autoplay, a mouse click does not", async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== "chromium" || isMobile, "keyboard behaviour, checked once on desktop Chromium");
+    // A fake clock: scenes last about 7 s and runFor() plays them out at once.
+    await page.clock.install();
+    await page.goto("/");
+    await page.locator(".cp").scrollIntoViewIfNeeded();
+    const tab = (name: string) => page.getByRole("tab", { name });
+    await expect(page.locator(".cp:not([data-paused])")).toHaveCount(1);
+
+    // The GitHub profile link is the last stop before the demo.
+    await page.locator("#hero").getByRole("link", { name: "GitHub (opens in a new tab)" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(tab("Runs")).toBeFocused();
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("Runs");
+    await page.keyboard.press("ArrowRight");
+    await expect(tab("Trace")).toBeFocused();
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("Trace");
+
+    // Pressing Play is an explicit request, so it wins over the focus hold.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("AI assistant");
+
+    // Focus leaving the demo lets it run again.
+    await page.keyboard.press("Shift+Tab");
+    await expect(tab("AI assistant")).toBeFocused();
+    await page.locator("#hero").getByRole("link", { name: "See my work" }).focus();
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("Ticket");
+
+    // A mouse click selects a tab without leaving the demo silently stuck.
+    await tab("Runs").click();
+    await page.mouse.move(0, 0);
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("Trace");
+  });
+
+  test("leaving with the keyboard does not override the pause button", async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== "chromium" || isMobile, "keyboard behaviour, checked once on desktop Chromium");
+    await page.clock.install();
+    await page.goto("/");
+    await page.locator(".cp").scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Pause demo" }).focus();
+    await page.keyboard.press("Enter");
+    await page.locator("#hero").getByRole("link", { name: "See my work" }).focus();
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("Runs");
   });
 
   test("with reduced motion it holds still and shows each scene's end state", async ({ page }) => {
