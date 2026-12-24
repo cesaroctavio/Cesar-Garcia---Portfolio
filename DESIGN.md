@@ -81,6 +81,7 @@ spacing:
   2xl: "64px"
   3xl: "96px"
   4xl: "144px"
+  section: "120px"
   gutter: "64px"
   gutter-tablet: "24px"
   gutter-phone: "16px"
@@ -173,7 +174,7 @@ One saturated signal in a field of tinted neutrals; nothing is pure black or whi
 **Character:** Satoshi Black is loud and compact, so it carries the personality; Figtree is plain and friendly, so evidence reads easily under it.
 
 ### Hierarchy
-- **Display** (900, clamp 2.75rem to 6.25rem, line-height 1, -0.03em): the hero title only, centred on two lines, the second in an indigo-to-blue gradient.
+- **Display** (900, clamp 2.75rem to 6.25rem, line-height 1, -0.03em): the hero title only, centred on two lines, the second in one indigo-to-blue gradient that runs across both words.
 - **Headline** (900, clamp 2rem to 3.5rem, 1.05): section heads. One line of plain words that says what the reader will see.
 - **Title** (900, clamp 1.25rem to 1.625rem, 1.2): company names, case-study titles, skill areas.
 - **Lead** (400, clamp 1.125rem to 1.375rem, 1.45): the sentence under a head, max 52ch.
@@ -188,7 +189,7 @@ One saturated signal in a field of tinted neutrals; nothing is pure black or whi
 
 ## Layout
 
-A single centred column up to 1440px with 64px gutters (24px under 60rem, 16px under 40rem). Sections sit 144px apart on desktop, tighter on smaller screens. Inside sections, a 12-column feel is expressed as two-column splits (5:7 or 7:5) that collapse to one column under 60rem; the stats run four across, two across on tablets and phones; case studies run three across, stacking on tablets and phones.
+A single centred column up to 1440px with 64px gutters (24px under 60rem, 16px under 40rem). Sections sit 120px apart on desktop, tighter on smaller screens. Inside sections, a 12-column feel is expressed as two-column splits (5:7 or 7:5) that collapse to one column under 60rem; the stats run four across, two across on tablets and phones; case studies run three across, stacking on tablets and phones; projects put the public repo at full width over two apps side by side; skills run three across without a card, two on tablets, one on phones.
 
 Page order (five blocks, 2026-11-24 cut for scan speed): centred hero, the Checkpoint demo, real numbers, experience index, case studies plus the public `playwright-qa-demo` repo card, skills by area, contact. Each fact appears once: numbers in the stats band, multi-market, flaky-test and incident stories in the case studies.
 
@@ -196,7 +197,7 @@ Page order (five blocks, 2026-11-24 cut for scan speed): centred hero, the Check
 
 ## Elevation & Depth
 
-Mostly flat. Depth comes from tonal layering (night, bench, shelf), 1px hairlines, a faint top sheen on cards (`--card-sheen`) and soft indigo glows (`--glow`, `--glow-2`): behind the hero over a faded 56px grid (only when the backdrop can't run: dark mode without hardware WebGL; otherwise dark mode shows the black hole and light mode the particle orbit), under the demo window, and inside the repo and contact cards. Shadows: the scrolled nav bar, the primary button, and the demo window and its toasts (`--shadow-demo`). Backdrop blur is used where something floats over content: the nav bar, the stats card and the demo tab bar.
+Mostly flat. Depth comes from tonal layering (night, bench, shelf), 1px hairlines, a faint top sheen on cards (`--card-sheen`) and soft indigo glows (`--glow`, `--glow-2`): behind the hero over a faded 56px grid (only when the backdrop can't run: dark mode without hardware WebGL; otherwise dark mode shows the black hole and light mode the particle orbit), under the demo window, and inside the contact card. Shadows: the scrolled nav bar, the primary button, and the demo window and its toasts (`--shadow-demo`). Backdrop blur is used where something floats over content: the nav bar, the stats card and the demo tab bar.
 
 **The Calm Surface Rule.** Glows are ambient and fixed; they never pulse or follow the pointer. Each theme has one moving backdrop in the hero, the black hole in dark mode and the particle orbit in light mode. Both turn slowly and never react to the pointer or to scroll. Case-study cards are the one static container that lifts (3px) on hover.
 
@@ -229,7 +230,7 @@ Precise and calm.
 A floating pill bar 12px below the top of the viewport: wordmark with a small indigo square on the left, text links in Margin Note (Experience, Work, Projects, Skills), a theme toggle, and a solid Instrument White "Contact" pill that turns indigo when the contact section is active. Contact stays in the bar on phones, where the wordmark drops to 16px up to 384px; below a 360px screen, or with very large text, the pill is hidden and Contact lives in the menu. Active links get a 18% indigo tint. Under 60rem the links move into a panel that unfolds from just under the bar over a dimmed, blurred page (full width on phones, a 420px card under the toggle on tablets). Each link has an icon tile, a chevron and an indigo dot on the current section, with Download CV and Email me side by side at the bottom. Motion: the burger's lines morph into an ✕, the panel reveals top-down with a clip-path (460 ms ease-out) while links cascade in 40 ms apart, and closing folds up from the first frame (ease-out, about 260 ms) with the links fading inside it, never leaving an empty panel behind. Links press in on tap. Tapping the dimmed page, Escape or the ✕ closes it; the bar stays above so the ✕ is always reachable. Scroll is locked on `<html>` (never `<body>`, which would unstick the nav) and focus moves with `preventScroll`. With reduced motion it's a plain fade.
 
 ### Hero
-Centred: the two-line display title, the lead, then See my work (to `#work`) and Download CV (PDF), with quiet LinkedIn and GitHub text links on a row under them, over one soft patch of paper so the ring behind never costs them contrast. No availability badge: the page shows the work to anyone, not only recruiters. Behind it, in dark mode, a live black hole (a WebGL ray-marching shader, no libraries, in `src/components/blocks/black-hole/`): light bends around the horizon and crosses a slowly turning indigo disk. Its shadow is centred on the title and lead, and a soft pill-shaped scrim in the shader dims whatever passes behind the text, so the lead keeps AA contrast (`tests/hero-contrast.spec.ts` checks this at 1440, 768 and 390). On wide screens the disk wraps the title. Under 768px the text fills the width, so a ring around it would sit wholly behind the scrim: the hole sits whole above the title instead (`placeBlackHole`), and the dark hero leaves room for it with extra top padding. That room and the hole shrink on short screens so both buttons stay on the first one; up to 480px tall (landscape, 200% zoom) there is no room above the title, so the hole wraps it as on wide screens. It fades in once its first frame is drawn and fades into Lab Night at the bottom of the backdrop. It pauses off screen and in a hidden tab, holds a still frame with reduced motion, lowers its resolution on slow devices, and holds a still frame if even the lowest resolution can't reach 15 fps. In light mode the hero shows a particle orbit instead (Canvas 2D, in `src/components/blocks/orbit/`): about 420 indigo dots, 220 on phones, turning in a tilted disk around the title and lead, with the inner ones faster. The disk opens up on narrow screens until it clears the text, and the dots drop to 20% opacity behind the text. Both backdrops share one loop (`src/components/blocks/backdrop/LiveBackdrop.tsx`) with the same pausing, reduced-motion and slow-device rules, and the glow stays visible under the transparent orbit. Dark mode without hardware WebGL keeps the indigo glow and the faded grid.
+Centred: the two-line display title, the lead, then See my work (to `#work`) and Download CV (PDF), with quiet LinkedIn and GitHub text links on a row under them, over one soft patch of paper so the ring behind never costs them contrast. No availability badge: the page shows the work to anyone, not only recruiters. Behind it, in dark mode, a live black hole (a WebGL ray-marching shader, no libraries, in `src/components/blocks/black-hole/`): light bends around the horizon and crosses a slowly turning indigo disk, inside a thin photon ring and a field of round stars. The disk's gas is renewed every 24 seconds, so it never winds into grooves however long the page stays open. Its shadow is centred on the title and lead, and a soft pill-shaped scrim in the shader dims whatever passes behind the text, so the lead keeps AA contrast (`tests/hero-contrast.spec.ts` checks this at 1440, 768 and 390). On wide screens the disk wraps the title. Under 768px the text fills the width, so a ring around it would sit wholly behind the scrim: the hole sits whole above the title instead (`placeBlackHole`), and the dark hero leaves room for it with extra top padding. That room and the hole shrink on short screens so both buttons stay on the first one; up to 480px tall (landscape, 200% zoom) there is no room above the title, so the hole wraps it as on wide screens. It fades in once its first frame is drawn and fades into Lab Night at the bottom of the backdrop. It pauses off screen and in a hidden tab, holds a still frame with reduced motion, lowers its resolution on slow devices, and holds a still frame if even the lowest resolution can't reach 15 fps. In light mode the hero shows a particle orbit instead (Canvas 2D, in `src/components/blocks/orbit/`): about 760 indigo dots, 340 on phones, each with a short fading trail, gathered in five lanes of a tilted disk around the title and lead, with the inner ones faster. The disk opens up on narrow screens until it clears the text, and the dots drop to 16% opacity behind the text. Both backdrops share one loop (`src/components/blocks/backdrop/LiveBackdrop.tsx`) with the same pausing, reduced-motion and slow-device rules, and the glow stays visible under the transparent orbit. Dark mode without hardware WebGL keeps the indigo glow and the faded grid.
 
 ### Checkpoint demo
 An animated, made-up QA app under the hero buttons (`src/components/demo/`). A tab bar (Runs, Trace, AI assistant, Ticket, Board, plus pause) sits over a window with a sidebar and one scene at a time. A fake cursor glides, clicks with a ripple, types and drags. The scenes tell one loop: a spec fails on the DE storefront, its trace shows a pricing 500, the AI assistant names the cause, a ticket is filed, and the board updates.
@@ -242,10 +243,16 @@ An animated, made-up QA app under the hero buttons (`src/components/demo/`). A t
 Four real figures from the CV (years in QA, countries, Playwright specs, page object files) in Satoshi Black with an indigo gradient, centred in one translucent card. Numbers render as their final values from the first paint (prerendered, no count-up), so a skim or a screenshot always reads the real figure.
 
 ### Experience Index
-A list of roles inside one card: period, company and title, a one-line proof, and a plus toggle. Opening a role reveals bullet evidence with the real numbers in bold.
+A list of roles inside one card: period, company and title, a one-line proof, and a plus toggle. Opening a role reveals its evidence in two columns under hairlines, on the same column lines as the company and the proof.
 
 ### Case Study
-Problem, What I did, Result, then the tools as chips. The result line is the only bold line in the card.
+Problem, What I did, Result, then the tools as chips. The result sits under a hairline, larger and semibold, and is the only bold line in the card. The three cards share rows (subgrid), so each label starts on the same line across them.
+
+### Project Card
+A real screenshot, then label, name, description and link; the whole card is one link. Shots live in `public/projects/` (1440 by 900 WebP): the repo's own Playwright HTML report from a real run, and each live demo's home page. Never mock one up; recapture it when the project changes. On hover the border turns indigo and the shot grows 2%.
+
+### Contact Card
+Full width: heading and the address in display type on the left, the three actions and profile links on the right. One column under 60rem.
 
 ## Do's and Don'ts
 

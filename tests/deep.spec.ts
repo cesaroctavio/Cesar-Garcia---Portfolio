@@ -325,6 +325,16 @@ test.describe("preferences", () => {
   });
 });
 
+test("every project card shows its screenshot", async ({ page }) => {
+  await page.goto("/");
+  const shots = page.locator("#projects .repo__shot img");
+  await expect(shots).toHaveCount(3);
+  for (const shot of await shots.all()) {
+    await shot.scrollIntoViewIfNeeded();
+    await expect.poll(() => shot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1440);
+  }
+});
+
 test("the public demo repo is linked from Projects", async ({ page }) => {
   await page.goto("/");
   const repo = page.locator("#projects").getByRole("link", { name: /playwright-qa-demo/ });

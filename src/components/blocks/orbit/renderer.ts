@@ -12,8 +12,14 @@ const SKEW = 0.06;
 // Angular speed at one frame radius, in rad/s; inner particles turn faster (∝ 1 / r^0.9).
 const SPIN = 0.16;
 // Behind the text the particles drop to this share of their opacity, over a soft pill.
-const TEXT_FLOOR = 0.2;
+const TEXT_FLOOR = 0.16;
 const FEATHER = 150; // CSS px, at most
+// Each particle drags an arc as long as the path it covered in this many seconds, fading behind it.
+const TRAIL = 0.9;
+const TRAIL_STEPS = 3;
+// Most particles gather in these lanes (in frame radii), so the disk reads as rings, not dust.
+const LANES = [0.62, 0.95, 1.3, 1.62, 1.95];
+const LANE_SPREAD = 0.075;
 
 type Particle = { u: number; angle: number; size: number; lift: number };
 
@@ -46,14 +52,17 @@ export function createOrbit(canvas: HTMLCanvasElement): BackdropRenderer | null 
   const innerColor = styles.getPropertyValue("--color-accent-2").trim() || "#3E5BD6";
 
   const next = random(20261205);
-  const particles: Particle[] = Array.from({ length: 420 }, () => ({
-    // Denser toward the inside, like the black hole's disk.
-    u: INNER + Math.pow(next(), 0.7) * (OUTER - INNER),
+  const particles: Particle[] = Array.from({ length: 760 }, () => ({
+    // Three in four sit in a lane (two draws average into a soft edge); the rest fill the gaps.
+    u:
+      next() < 0.75
+        ? LANES[Math.floor(next() * LANES.length)] + (next() + next() - 1) * LANE_SPREAD
+        : INNER + Math.pow(next(), 0.7) * (OUTER - INNER),
     angle: next() * Math.PI * 2,
     size: 0.7 + next() * 1.5,
     lift: (next() - 0.5) * 0.04,
   }));
-  let count = window.matchMedia("(max-width: 767px)").matches ? 220 : particles.length;
+  let count = window.matchMedia("(max-width: 767px)").matches ? 340 : particles.length;
 
   let lowered = false;
   let width = 1;
@@ -89,14 +98,16 @@ export function createOrbit(canvas: HTMLCanvasElement): BackdropRenderer | null 
       const feather = Math.min(FEATHER, radius * 0.45);
       const tilt = Math.min(MAX_TILT, Math.max(TILT, (halfH * 1.35) / (OUTER * radius)));
 
+      ctx.lineCap = "butt"; // round caps overlap where two steps meet and show as dots
       for (let i = 0; i < count; i++) {
         const p = particles[i];
-        const angle = p.angle + (time * SPIN) / Math.pow(p.u, 0.9);
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
+        const speed = SPIN / Math.pow(p.u, 0.9);
+        const angle = p.angle + time * speed;
         const reach = p.u * radius;
-        const x = cx + cos * reach;
-        const y = cy + sin * (reach * tilt + p.lift * radius) - cos * reach * SKEW;
+        const px = (a: number) => cx + Math.cos(a) * reach;
+        const py = (a: number) => cy + Math.sin(a) * (reach * tilt + p.lift * radius) - Math.cos(a) * reach * SKEW;
+        const x = px(angle);
+        const y = py(angle);
 
         // Distance to a pill around the text, the same shape as the dark-mode scrim.
         const qx = Math.abs(x - text.x) - halfW + corner;
@@ -105,11 +116,25 @@ export function createOrbit(canvas: HTMLCanvasElement): BackdropRenderer | null 
         const dist = outside + Math.min(Math.max(qx, qy), 0) - corner;
         const quiet = TEXT_FLOOR + (1 - TEXT_FLOOR) * smoothstep(-0.25 * feather, feather, dist);
 
-        // The near half of the disk (below the centre) is stronger; opacity fades outward.
-        const side = sin > 0 ? 0.8 : 0.38;
+        // The near half of the disk (below the centre) is stronger, turning gradually so nothing pops.
+        // Opacity fades outward.
+        const side = 0.59 + 0.23 * Math.sin(angle);
         const fade = 1 - (p.u - INNER) / (OUTER - INNER + 0.25);
-        ctx.globalAlpha = side * fade * quiet;
-        ctx.fillStyle = p.u < 0.9 ? innerColor : outerColor;
+        const alpha = side * fade * quiet;
+        const color = p.u < 0.9 ? innerColor : outerColor;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = p.size * scale;
+        for (let step = 0; step < TRAIL_STEPS; step++) {
+          const from = angle - (speed * TRAIL * step) / TRAIL_STEPS;
+          const to = angle - (speed * TRAIL * (step + 1)) / TRAIL_STEPS;
+          ctx.globalAlpha = alpha * 0.4 * (1 - step / TRAIL_STEPS);
+          ctx.beginPath();
+          ctx.moveTo(px(from), py(from));
+          ctx.lineTo(px(to), py(to));
+          ctx.stroke();
+        }
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(x, y, p.size * scale, 0, Math.PI * 2);
         ctx.fill();
