@@ -47,6 +47,8 @@ export function createRenderer(canvas: HTMLCanvasElement): BackdropRenderer | nu
   const rendererName = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(rendererName)) return null;
 
+  // Keeps the stars round; near universal, and without it the sky is just empty of stars.
+  gl.getExtension("OES_standard_derivatives");
   const vs = compile(gl, gl.VERTEX_SHADER, vertexShader);
   const fs = compile(gl, gl.FRAGMENT_SHADER, fragmentShader);
   const program = gl.createProgram();
