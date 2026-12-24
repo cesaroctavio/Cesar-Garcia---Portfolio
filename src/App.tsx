@@ -52,6 +52,13 @@ function CaseStudies() {
           {caseStudies.map((item, i) => (
             <li key={item.title} className="case" data-reveal style={stagger(i + 1)}>
               <h3 className="case__title">{item.title}</h3>
+              <ul className="chips case__tools" aria-label="Tools">
+                {item.tools.map((tool) => (
+                  <li key={tool} className="chip">
+                    {tool}
+                  </li>
+                ))}
+              </ul>
               <dl className="case__body">
                 <div>
                   <dt>Problem</dt>
@@ -66,13 +73,6 @@ function CaseStudies() {
                   <dd>{item.result}</dd>
                 </div>
               </dl>
-              <ul className="chips case__tools" aria-label="Tools">
-                {item.tools.map((tool) => (
-                  <li key={tool} className="chip">
-                    {tool}
-                  </li>
-                ))}
-              </ul>
             </li>
           ))}
         </ol>
@@ -210,7 +210,7 @@ function CopyEmailButton() {
       >
         {status === "copied" && "Copied to clipboard."}
         {status === "failed" &&
-          "Couldn’t copy automatically. The address above is selected, so copy it from there."}
+          "Couldn’t copy automatically. The address is selected, so you can copy it from there."}
       </p>
     </div>
   );
