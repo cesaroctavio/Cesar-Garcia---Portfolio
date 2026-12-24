@@ -16,9 +16,9 @@ import {
 } from "lucide-react";
 import { contactEmail, contacts, cv, experiences, menuItems, stats } from "@/content";
 import { CheckpointDemo } from "@/components/demo/CheckpointDemo";
-import { BlackHole, placeBlackHole } from "@/components/blocks/black-hole/BlackHole";
-import { placeOnText } from "@/components/blocks/backdrop/place";
+import { Aurora } from "@/components/blocks/aurora/Aurora";
 import { Orbit } from "@/components/blocks/orbit/Orbit";
+import { useHeroScroll } from "@/components/blocks/useHeroScroll";
 
 // The theme lives on <html data-theme>; ThemeToggle and index.html write it, the hero follows it.
 // The prerendered HTML is always dark: these stores report dark on the server and during hydration.
@@ -116,7 +116,7 @@ function Highlighted({ text, terms }: { text: string; terms?: string[] }) {
 
 const noSubscribe = () => () => {};
 
-// Dark mode gets the live black hole, light mode the particle orbit. Where neither can run
+// Dark mode gets the live aurora, light mode the particle orbit. Where neither can run
 // (no hardware WebGL in dark mode), the hero keeps its glow + grid.
 function HeroBackdrop() {
   const dark = React.useSyncExternalStore(subscribeTheme, isDarkTheme, serverIsDark);
@@ -133,17 +133,19 @@ function HeroBackdrop() {
   return (
     <div className="hero__backdrop" data-sky={sky} aria-hidden="true">
       {!mounted ? null : dark ? (
-        <BlackHole key="dark" onReady={setReady} place={placeBlackHole} />
+        <Aurora key="dark" onReady={setReady} />
       ) : (
-        <Orbit key="light" onReady={setReady} place={placeOnText} />
+        <Orbit key="light" onReady={setReady} />
       )}
     </div>
   );
 }
 
 export function HeroSection() {
+  const heroRef = React.useRef<HTMLElement>(null);
+  useHeroScroll(heroRef);
   return (
-    <section id="hero" className="hero" aria-labelledby="hero-title">
+    <section ref={heroRef} id="hero" className="hero" aria-labelledby="hero-title">
       <HeroBackdrop />
       <div className="container hero__inner">
         <div className="hero__head">

@@ -168,7 +168,7 @@ test("light theme persists across reloads", async ({ page, isMobile }) => {
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F5F4FA");
 });
 
-test("hero backdrop: black hole in dark mode, orbit in light, without console errors", async ({ page }) => {
+test("hero backdrop: aurora in dark mode, orbit in light, without console errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -176,7 +176,7 @@ test("hero backdrop: black hole in dark mode, orbit in light, without console er
   page.on("pageerror", (error) => errors.push(error.message));
   const backdrop = page.locator(".hero__backdrop");
   const orbit = page.locator(".hero__sky--orbit");
-  const blackHole = page.locator("canvas.hero__sky:not(.hero__sky--orbit)");
+  const aurora = page.locator(".hero__sky--aurora");
 
   await page.goto("/");
   // Browsers without hardware WebGL fall back to the glow + grid ("off"); both outcomes are valid.
@@ -189,7 +189,7 @@ test("hero backdrop: black hole in dark mode, orbit in light, without console er
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(backdrop).toHaveAttribute("data-sky", "on");
   await expect(orbit).toHaveCount(1);
-  await expect(blackHole).toHaveCount(0);
+  await expect(aurora).toHaveCount(0);
 
   expect(errors).toEqual([]);
 });

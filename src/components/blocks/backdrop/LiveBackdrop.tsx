@@ -1,35 +1,31 @@
 import React from "react";
-import type { BackdropRenderer, Frame } from "./types";
+import { placeOnText } from "./place";
+import type { BackdropRenderer } from "./types";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
-// 8 s in is the framing the black hole opens on; reduced motion stays on that frame.
+// 8 s in, both backdrops are already spread out; reduced motion stays on that frame.
 const START_TIME = 8;
 
 /**
- * A live hero backdrop. It runs only while the hero is on screen, the tab is visible and motion
- * is allowed; otherwise it holds its last frame. `onReady(false)` means the renderer couldn't
+ * A live backdrop. It runs only while it is on screen, the tab is visible and motion is allowed;
+ * otherwise it holds its last frame. `onReady(false)` means the renderer couldn't
  * start, so the hero keeps its glow + grid.
  */
 export function LiveBackdrop({
   create,
   className,
   onReady,
-  place,
 }: {
   /** Builds the renderer for this canvas, or null when it can't run here. */
   create: (canvas: HTMLCanvasElement) => BackdropRenderer | null;
   className: string;
   onReady: (ok: boolean) => void;
-  /** Measures where the backdrop goes; called on every resize. */
-  place: (canvas: HTMLCanvasElement) => Frame | null;
 }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const readyRef = React.useRef(onReady);
-  const placeRef = React.useRef(place);
   React.useEffect(() => {
     readyRef.current = onReady;
-    placeRef.current = place;
-  }, [onReady, place]);
+  }, [onReady]);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -40,22 +36,34 @@ export function LiveBackdrop({
     }
 
     const reduce = window.matchMedia(REDUCED);
+    // Kept here, not read per frame: Chromium drops the change event if `matches` was already read.
+    let reduced = reduce.matches;
     let inView = true;
     let hidden = document.hidden;
     let frame = 0;
     let last = 0;
     let time = START_TIME;
+    let skipped = false;
     let disposed = false;
     // Set when even the lowest resolution can't animate smoothly: hold a still frame instead.
     let tooSlow = false;
     // Judge the device on time, not frame count, so a very slow one is caught within seconds.
     const perf = { warmup: 0.5, frames: 0, total: 0, done: false };
 
+    const isStill = () => reduced || tooSlow;
+    const draw = () => {
+      const still = isStill();
+      canvas.toggleAttribute("data-still", still);
+      renderer.draw(time, still);
+    };
+
     const tick = (now: number) => {
       const delta = Math.max(0, (now - last) / 1000);
       last = now;
       time += Math.min(delta, 0.1);
-      renderer.draw(time);
+      // Saves battery on a long read; not while the device is still being judged below.
+      skipped = perf.done && !skipped && !!renderer.calm?.();
+      if (!skipped) draw();
 
       if (!perf.done) {
         if (perf.warmup > 0) {
@@ -76,6 +84,7 @@ export function LiveBackdrop({
             if (average > 1 / 15) {
               tooSlow = true;
               frame = 0;
+              draw();
               return;
             }
           }
@@ -85,7 +94,7 @@ export function LiveBackdrop({
     };
 
     const sync = () => {
-      const run = inView && !hidden && !reduce.matches && !tooSlow;
+      const run = inView && !hidden && !isStill();
       if (run && !frame) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
@@ -97,13 +106,13 @@ export function LiveBackdrop({
 
     const layout = () => {
       renderer.resize();
-      const f = placeRef.current(canvas);
+      const f = placeOnText(canvas);
       if (f) renderer.frame(f);
     };
 
     // First frame now, so the fade-in never shows an empty canvas.
     layout();
-    renderer.draw(time);
+    draw();
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (!disposed) readyRef.current(true);
@@ -124,7 +133,7 @@ export function LiveBackdrop({
       "ResizeObserver" in window
         ? new ResizeObserver(() => {
             layout();
-            if (!frame) renderer.draw(time);
+            if (!frame) draw();
           })
         : null;
     ro?.observe(canvas);
@@ -132,7 +141,7 @@ export function LiveBackdrop({
     const relayout = () => {
       if (disposed) return;
       layout();
-      if (!frame) renderer.draw(time);
+      if (!frame) draw();
     };
     document.fonts?.ready.then(relayout);
 
@@ -140,13 +149,18 @@ export function LiveBackdrop({
       hidden = document.hidden;
       sync();
     };
+    const onReduceChange = () => {
+      reduced = reduce.matches;
+      sync();
+      if (!frame) draw();
+    };
     const onContextLost = () => {
       cancelAnimationFrame(frame);
       frame = 0;
       readyRef.current(false);
     };
     document.addEventListener("visibilitychange", onVisibility);
-    reduce.addEventListener("change", sync);
+    reduce.addEventListener("change", onReduceChange);
     canvas.addEventListener("webglcontextlost", onContextLost);
 
     return () => {
@@ -155,7 +169,7 @@ export function LiveBackdrop({
       io?.disconnect();
       ro?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      reduce.removeEventListener("change", sync);
+      reduce.removeEventListener("change", onReduceChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       renderer.dispose();
     };
