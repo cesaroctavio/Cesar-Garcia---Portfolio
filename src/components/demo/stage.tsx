@@ -26,7 +26,7 @@ type Carry = { from: number; to: number; node: React.ReactNode };
 
 /**
  * A fake pointer. It glides to whichever element the current keyframe names,
- * measured in stage pixels so it lands right at any scale, and ripples on a press.
+ * measured in stage pixels so it lands right at any scale or tilt, and ripples on a press.
  */
 export function Cursor({ t, path, carry }: { t: number; path: CursorStep[]; carry?: Carry }) {
   const { scale, showCursor } = React.useContext(StageContext);
@@ -43,12 +43,16 @@ export function Cursor({ t, path, carry }: { t: number; path: CursorStep[]; carr
     if (!cursor || !frame || !step) return;
     const target = frame.querySelector<HTMLElement>(`[data-cursor="${step.target}"]`);
     if (!target) return;
-    const f = frame.getBoundingClientRect();
-    const r = target.getBoundingClientRect();
-    const k = f.width / frame.offsetWidth || 1;
+    // Layout offsets, not rects: the hero tilts the whole demo in 3D, which skews a rect.
+    let x = target.offsetWidth * 0.55;
+    let y = target.offsetHeight * 0.6;
+    for (let el: HTMLElement | null = target; el && el !== frame; el = el.offsetParent as HTMLElement | null) {
+      x += el.offsetLeft;
+      y += el.offsetTop;
+    }
     setPos({
-      x: (r.left - f.left + r.width * 0.55) / k,
-      y: (r.top - f.top + r.height * 0.6) / k,
+      x,
+      y,
       instant: !placed.current,
     });
     placed.current = true;

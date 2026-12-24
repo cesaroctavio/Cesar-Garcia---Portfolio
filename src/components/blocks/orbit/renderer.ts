@@ -40,7 +40,7 @@ function smoothstep(edge0: number, edge1: number, x: number) {
 
 /**
  * Light mode's hero backdrop: indigo particles turning in a tilted disk around the text, a light
- * echo of the dark-mode black hole. Canvas 2D, so it runs without a GPU. Returns null without 2D.
+ * counterpart to the dark-mode aurora. Canvas 2D, so it runs without a GPU. Returns null without 2D.
  */
 export function createOrbit(canvas: HTMLCanvasElement): BackdropRenderer | null {
   const context = canvas.getContext("2d");
@@ -109,7 +109,7 @@ export function createOrbit(canvas: HTMLCanvasElement): BackdropRenderer | null 
         const x = px(angle);
         const y = py(angle);
 
-        // Distance to a pill around the text, the same shape as the dark-mode scrim.
+        // Distance to a pill around the text, so the dots thin out around it.
         const qx = Math.abs(x - text.x) - halfW + corner;
         const qy = Math.abs(y - text.y) - halfH + corner;
         const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
