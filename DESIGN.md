@@ -81,6 +81,7 @@ spacing:
   2xl: "64px"
   3xl: "96px"
   4xl: "144px"
+  section: "120px"
   gutter: "64px"
   gutter-tablet: "24px"
   gutter-phone: "16px"
@@ -173,7 +174,7 @@ One saturated signal in a field of tinted neutrals; nothing is pure black or whi
 **Character:** Satoshi Black is loud and compact, so it carries the personality; Figtree is plain and friendly, so evidence reads easily under it.
 
 ### Hierarchy
-- **Display** (900, clamp 2.75rem to 6.25rem, line-height 1, -0.03em): the hero title only, centred on two lines, the second in an indigo-to-blue gradient.
+- **Display** (900, clamp 2.75rem to 6.25rem, line-height 1, -0.03em): the hero title only, centred on two lines, the second in one indigo-to-blue gradient that runs across both words.
 - **Headline** (900, clamp 2rem to 3.5rem, 1.05): section heads. One line of plain words that says what the reader will see.
 - **Title** (900, clamp 1.25rem to 1.625rem, 1.2): company names, case-study titles, skill areas.
 - **Lead** (400, clamp 1.125rem to 1.375rem, 1.45): the sentence under a head, max 52ch.
@@ -188,7 +189,7 @@ One saturated signal in a field of tinted neutrals; nothing is pure black or whi
 
 ## Layout
 
-A single centred column up to 1440px with 64px gutters (24px under 60rem, 16px under 40rem). Sections sit 144px apart on desktop, tighter on smaller screens. Inside sections, a 12-column feel is expressed as two-column splits (5:7 or 7:5) that collapse to one column under 60rem; the stats run four across, two across on tablets and phones; case studies run three across, stacking on tablets and phones.
+A single centred column up to 1440px with 64px gutters (24px under 60rem, 16px under 40rem). Sections sit 120px apart on desktop, tighter on smaller screens. Inside sections, a 12-column feel is expressed as two-column splits (5:7 or 7:5) that collapse to one column under 60rem; the stats run four across, two across on tablets and phones; case studies run three across, stacking on tablets and phones; projects put the public repo at full width over two apps side by side; skills run three across without a card, two on tablets, one on phones.
 
 Page order (five blocks, 2026-11-24 cut for scan speed): centred hero, the Checkpoint demo, real numbers, experience index, case studies plus the public `playwright-qa-demo` repo card, skills by area, contact. Each fact appears once: numbers in the stats band, multi-market, flaky-test and incident stories in the case studies.
 
@@ -196,7 +197,7 @@ Page order (five blocks, 2026-11-24 cut for scan speed): centred hero, the Check
 
 ## Elevation & Depth
 
-Mostly flat. Depth comes from tonal layering (night, bench, shelf), 1px hairlines, a faint top sheen on cards (`--card-sheen`) and soft indigo glows (`--glow`, `--glow-2`): behind the hero over a faded 56px grid (only when the backdrop can't run: dark mode without hardware WebGL; otherwise dark mode shows the black hole and light mode the particle orbit), under the demo window, and inside the repo and contact cards. Shadows: the scrolled nav bar, the primary button, and the demo window and its toasts (`--shadow-demo`). Backdrop blur is used where something floats over content: the nav bar, the stats card and the demo tab bar.
+Mostly flat. Depth comes from tonal layering (night, bench, shelf), 1px hairlines, a faint top sheen on cards (`--card-sheen`) and soft indigo glows (`--glow`, `--glow-2`): behind the hero over a faded 56px grid (only when the backdrop can't run: dark mode without hardware WebGL; otherwise dark mode shows the black hole and light mode the particle orbit), under the demo window, and inside the contact card. Shadows: the scrolled nav bar, the primary button, and the demo window and its toasts (`--shadow-demo`). Backdrop blur is used where something floats over content: the nav bar, the stats card and the demo tab bar.
 
 **The Calm Surface Rule.** Glows are ambient and fixed; they never pulse or follow the pointer. Each theme has one moving backdrop in the hero, the black hole in dark mode and the particle orbit in light mode. Both turn slowly and never react to the pointer or to scroll. Case-study cards are the one static container that lifts (3px) on hover.
 
@@ -242,10 +243,16 @@ An animated, made-up QA app under the hero buttons (`src/components/demo/`). A t
 Four real figures from the CV (years in QA, countries, Playwright specs, page object files) in Satoshi Black with an indigo gradient, centred in one translucent card. Numbers render as their final values from the first paint (prerendered, no count-up), so a skim or a screenshot always reads the real figure.
 
 ### Experience Index
-A list of roles inside one card: period, company and title, a one-line proof, and a plus toggle. Opening a role reveals bullet evidence with the real numbers in bold.
+A list of roles inside one card: period, company and title, a one-line proof, and a plus toggle. Opening a role reveals its evidence in two columns under hairlines, on the same column lines as the company and the proof.
 
 ### Case Study
-Problem, What I did, Result, then the tools as chips. The result line is the only bold line in the card.
+Problem, What I did, Result, then the tools as chips. The result sits under a hairline, larger and semibold, and is the only bold line in the card. The three cards share rows (subgrid), so each label starts on the same line across them.
+
+### Project Card
+A real screenshot, then label, name, description and link; the whole card is one link. Shots live in `public/projects/` (1440 by 900 WebP): the repo's own Playwright HTML report from a real run, and each live demo's home page. Never mock one up; recapture it when the project changes. On hover the border turns indigo and the shot grows 2%.
+
+### Contact Card
+Full width: heading and the address in display type on the left, the three actions and profile links on the right. One column under 60rem.
 
 ## Do's and Don'ts
 

@@ -91,6 +91,7 @@ function Projects() {
             Code you can open and apps you can try, each with its own test suite.
           </p>
         </div>
+        <div className="repos">
         {projects.map((project, i) => (
           <a
             key={project.href}
@@ -101,18 +102,23 @@ function Projects() {
             data-reveal
             style={stagger(1 + i)}
           >
+            {/* Empty alt: the card's own text already names and describes the project. */}
+            <span className="repo__shot">
+              <img src={project.shot} alt="" width={1440} height={900} loading="lazy" decoding="async" />
+            </span>
             <span className="repo__text">
               <span className="repo__label">{project.label}</span>
               <span className="repo__name">{project.name}</span>
               <span className="repo__body">{project.body}</span>
-            </span>
-            <span className="repo__cta">
-              {project.cta}
-              <ArrowUpRight className="btn__arrow" aria-hidden="true" />
+              <span className="repo__cta">
+                {project.cta}
+                <ArrowUpRight className="btn__arrow" aria-hidden="true" />
+              </span>
             </span>
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         ))}
+        </div>
         <p className="repo-note" data-reveal style={stagger(1 + projects.length)}>
           This site is tested too:{" "}
           <a className="text-link" href={siteTests.href} target="_blank" rel="noopener noreferrer">
@@ -133,7 +139,7 @@ function Skills() {
         <div className="section__head" data-reveal>
           <h2 id="skills-title">Tools I use</h2>
         </div>
-        <dl className="skills-card stack" data-reveal style={stagger(1)}>
+        <dl className="stack" data-reveal style={stagger(1)}>
           {stack.map((row) => (
             <div key={row.area} className="stack__row">
               <dt className="stack__area">{row.area}</dt>
