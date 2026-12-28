@@ -3,6 +3,7 @@
 /* Seventeen storefronts that gather into one suite. Qa.tsx moves them. */
 .pile { --card: clamp(104px, 13vw, 190px); position: relative; height: clamp(300px, min(42vw, 62svh), 600px); }
 .pile div { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: var(--card); aspect-ratio: 1.6; margin: calc(var(--card) / -3.2) 0 0 calc(var(--card) / -2); border-radius: 20px; background: linear-gradient(150deg, #22323a, #101a20 60%); box-shadow: inset 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff38, 0 16px 28px -12px #000c; font-size: clamp(1.7rem, 3vw, 2.75rem); font-weight: 500; letter-spacing: -0.04em; }
+.motion .pile div { will-change: transform; }
 .pile div:last-child { background: linear-gradient(150deg, var(--color-ice-bright), var(--color-ice) 55%, #7fc2b1); color: var(--color-paper); }
 .pile__suite { font-size: clamp(1.3rem, 2.3vw, 2.1rem); }
 .pile[data-gathered] .pile__one, .pile:not([data-gathered]) .pile__suite { display: none; }

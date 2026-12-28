@@ -58,7 +58,7 @@ Sizes follow the window's height as well as its width (`svh`), because a laptop 
 
 ## Surfaces
 
-- **Sheet**: a full-window section of dark glass with rounded top corners. What the next sheet covers is cut away, so the glass shows sky and never text underneath.
+- **Sheet**: a full-window section of dark glass with rounded top corners. What the next sheet covers is cut away, so the glass shows sky and never text underneath. The cut is plain CSS (`.fold` in `index.css`), so sheets scroll without script.
 - **Tray and plate**: a card is a glass tray holding a solid plate, each with its own hairline.
 - **Pill**: the navbar and the row of tool areas.
 
@@ -88,4 +88,5 @@ Without hardware WebGL the page keeps a painted sky in the same colours.
 - **Don't** invent figures or results, and don't name clients or internal data.
 - **Don't** present Cesar as looking for a job.
 - **Don't** let a project take over the whole window on scroll.
+- **Don't** animate a clip, a size or a blur while the page scrolls, or put a backdrop blur over the sky: only transform and opacity, on elements with their own layer.
 - **Don't** use monospace, tracked uppercase or small labels as decoration.

@@ -25,12 +25,21 @@
   position: relative; z-index: 10; min-height: 100svh;
   padding: clamp(88px, min(10vw, 16svh), 150px) var(--side) clamp(48px, min(7vw, 11svh), 110px);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  background: var(--tint, #0a1116b0); box-shadow: inset 0 1px 0 #ffffff38, 0 -30px 70px #0006;
+  background: var(--tint, #0a1116b0); box-shadow: inset 0 1px 0 #ffffff38;
 }
-.motion .sheet { position: sticky; }
-/* The first one covers the demo, which stays on screen for one more window. */
-.motion .desk + .anchor { position: relative; top: -100svh; }
-.motion .desk + .anchor + .sheet { margin-top: -100svh; }
+.motion .sheet { position: sticky; top: 0; }
+
+/* A fold ends where the next section starts, and cuts what sticks past its edge. So the glass above shows the
+   sky and never the text underneath, and scrolling needs no script: the browser only moves finished layers.
+   The track inside is one window longer, which is how long a sheet stays while the next one covers it. */
+.motion :is(.fold, .desk) { position: relative; display: flow-root; overflow: clip; }
+.motion .fold__track { margin-bottom: -100svh; }
+.motion .fold .fold__track::after { content: ""; display: block; height: 100svh; }
+.motion .fold:last-child .fold__track { margin-bottom: 0; }
+.motion .fold:last-child .fold__track::after { display: none; }
+/* The shade the next sheet casts, and this sheet's glass showing past the next one's round corners. */
+.motion :is(.fold:not(:last-child), .desk)::after { content: ""; position: absolute; z-index: 11; inset: auto 0 0; height: 90px; background: linear-gradient(#0000, #0006); pointer-events: none; }
+.motion .fold ~ .fold { --r: var(--radius-sheet); --past: #0000 calc(var(--r) - 0.5px), #0a1116b0 var(--r); background: radial-gradient(circle at 100% 100%, var(--past)) 0 0 / var(--r) var(--r) no-repeat, radial-gradient(circle at 0 100%, var(--past)) 100% 0 / var(--r) var(--r) no-repeat; }
 .sheet__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 40px; }
 .sheet__head p { font-size: 1.1875rem; color: #cfdadb; }
 
@@ -38,7 +47,7 @@
 .tray { position: relative; padding: 8px; border-radius: 30px; background: #ffffff12; box-shadow: inset 0 0 0 1px var(--color-line), 0 60px 100px -40px #000d; }
 .plate { position: relative; height: 100%; overflow: hidden; border-radius: 22px; background: var(--color-paper-2); box-shadow: inset 0 1px 0 #ffffff1c; }
 
-.pill { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: var(--radius-pill); background: #101a1fe0; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px var(--color-line), inset 0 1px 0 #ffffff1f, 0 18px 40px -18px #000c; }
+.pill { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: var(--radius-pill); background: #101a1ff2; box-shadow: inset 0 0 0 1px var(--color-line), inset 0 1px 0 #ffffff1f, 0 18px 40px -18px #000c; }
 
 .btn { display: inline-flex; align-items: center; gap: 18px; min-height: 56px; padding: 7px 7px 7px 26px; border-radius: 28px; background: var(--color-ice); color: var(--color-paper); font-weight: 600; font-size: 1rem; line-height: 1.3; text-align: left; text-decoration: none; transition: scale 400ms var(--ease-swift), background-color 400ms; }
 .btn__dot { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #080e121f; transition: transform 600ms var(--ease-swift); }

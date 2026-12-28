@@ -73,7 +73,7 @@ export function LiveBackdrop({
         }
         if (perf.total >= 1) {
           const average = perf.total / perf.frames;
-          if (average <= 1 / 40) {
+          if (average <= 1 / 55) {
             perf.done = true;
           } else if (renderer.lowerResolution()) {
             Object.assign(perf, { warmup: 0.2, frames: 0, total: 0 });

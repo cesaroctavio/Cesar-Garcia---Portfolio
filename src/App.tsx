@@ -41,7 +41,11 @@ export default function App() {
             <Fragment key={id}>
               {/* The sheets stick, so links point at a mark that stays where the section starts. */}
               <div id={id} className="anchor" />
-              <Section />
+              <div className="fold">
+                <div className="fold__track">
+                  <Section />
+                </div>
+              </div>
             </Fragment>
           );
         })}

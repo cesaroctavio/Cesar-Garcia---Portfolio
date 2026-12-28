@@ -156,10 +156,35 @@ test.describe("navigation", () => {
       await scrollSettled(page);
       const id = (await link.getAttribute("href"))!;
       expect(Math.abs(await page.locator(id).evaluate((el) => el.getBoundingClientRect().top))).toBeLessThanOrEqual(2);
-      await expect(page.locator(`${id} + .sheet h2`)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(`${id} + .fold h2`)).toBeInViewport({ ratio: 1 });
       await expect(link).toHaveAttribute("aria-current", "location");
       await expect(nav.locator("[aria-current]")).toHaveCount(1);
     }
+  });
+
+  test("the sheets slide without script, and nothing shows through the one on top", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForTimeout(500);
+    const { writes, through } = await page.evaluate(async () => {
+      let writes = 0;
+      const watch = new MutationObserver((list) => (writes += list.length));
+      document.querySelectorAll(".stage, .fold, .sheet").forEach((el) => watch.observe(el, { attributes: true, attributeFilter: ["style"] }));
+      const frame = () => new Promise(requestAnimationFrame);
+      const layers = [document.querySelector(".desk")!, ...document.querySelectorAll(".fold")];
+      const through: string[] = [];
+      for (const [i, layer] of layers.slice(1).entries()) {
+        // Halfway over the section before it.
+        scrollTo({ top: layer.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: "instant" });
+        await frame();
+        await frame();
+        for (const y of [0.55, 0.75, 0.95])
+          for (const x of [0.1, 0.5, 0.9])
+            if (document.elementsFromPoint(innerWidth * x, innerHeight * y).some((el) => layers[i].contains(el))) through.push(`${layer.previousElementSibling!.id} at ${x}, ${y}`);
+      }
+      return { writes, through };
+    });
+    expect(writes).toBe(0);
+    expect(through).toEqual([]);
   });
 
   test("headings fade out before they slide under the navbar", async ({ page }) => {
@@ -322,7 +347,7 @@ test.describe("preferences", () => {
       page.evaluate(() => ({
         sheets: [...document.querySelectorAll(".sheet")].map((el) => getComputedStyle(el).position),
         hidden: [...document.querySelectorAll("main *")].filter((el) => getComputedStyle(el).opacity === "0").length,
-        cut: [...document.querySelectorAll<HTMLElement>(".stage, .sheet")].filter((el) => el.style.clipPath).length,
+        cut: [...document.querySelectorAll(".desk, .fold")].filter((el) => getComputedStyle(el).overflowY !== "visible").length,
         demoBelowHero: document.querySelector(".demo")!.getBoundingClientRect().top >= document.querySelector(".hero")!.getBoundingClientRect().bottom,
       }));
     const expected = { sheets: Array(5).fill("relative"), hidden: 0, cut: 0, demoBelowHero: true };

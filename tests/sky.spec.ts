@@ -114,7 +114,7 @@ for (const viewport of [
       await text.evaluate((el) => {
         const sheet = el.closest(".sheet")!;
         const inside = el.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
-        const start = sheet.previousElementSibling!.getBoundingClientRect().top + window.scrollY;
+        const start = (sheet.closest(".fold") ?? sheet).getBoundingClientRect().top + window.scrollY;
         window.scrollTo({ top: start + Math.max(0, inside - innerHeight * 0.5), behavior: "instant" });
       });
       await page.waitForTimeout(700); // the sky's spring settles
