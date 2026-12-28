@@ -189,7 +189,7 @@ One saturated signal in a field of tinted neutrals; nothing is pure black or whi
 
 ## Layout
 
-A single centred column up to 1440px with 64px gutters (24px under 60rem, 16px under 40rem). Sections sit 120px apart on desktop, tighter on smaller screens. Inside sections, a 12-column feel is expressed as two-column splits (5:7 or 7:5) that collapse to one column under 60rem; the stats run four across, two across on tablets and phones; case studies run three across, stacking on tablets and phones; projects put the public repo at full width over two apps side by side; skills run three across without a card, two on tablets, one on phones.
+A single centred column up to 1440px with 64px gutters (24px under 60rem, 16px under 40rem). Sections sit 120px apart on desktop, tighter on smaller screens. Inside sections, a 12-column feel is expressed as two-column splits (5:7 or 7:5) that collapse to one column under 60rem; the stats run four across, two across on tablets and phones; case studies run three across, stacking on tablets and phones; projects put the public repo at full width over two apps side by side; skills run three across inside one panel with the shared card surface and a hairline between rows, two on tablets, one on phones.
 
 Page order (five blocks, 2026-11-24 cut for scan speed): centred hero, the Checkpoint demo, real numbers, experience index, case studies plus the public `playwright-qa-demo` repo card, skills by area, contact. Each fact appears once: numbers in the stats band, multi-market, flaky-test and incident stories in the case studies.
 
