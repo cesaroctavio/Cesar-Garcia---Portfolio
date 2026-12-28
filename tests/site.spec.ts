@@ -1,197 +1,179 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const menu = (page: Page) => page.getByRole("navigation", { name: "Site menu" });
+const openMenu = (page: Page) => page.getByRole("button", { name: "Open menu" }).click();
 
 test.describe("mobile menu", () => {
-  test.skip(({ isMobile }) => !isMobile, "menu toggle only shows on small screens");
-
-  test("opens and closes with the toggle", async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    const toggle = page.getByRole("button", { name: "Open menu" });
-    await toggle.click();
-    const sheet = page.getByRole("dialog", { name: "Site menu" });
-    await expect(sheet).toBeVisible();
+  });
 
+  test("opens and closes with the toggle, and with Escape", async ({ page }) => {
+    await openMenu(page);
+    await expect(menu(page)).toBeVisible();
+    await expect(page.locator("#main-content")).toHaveAttribute("inert", "");
     await page.getByRole("button", { name: "Close menu" }).click();
-    await expect(sheet).toBeHidden();
-    await expect(toggle).toBeFocused();
-  });
+    await expect(menu(page)).toBeHidden();
 
-  test("closes with Escape and offers CV and email", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Open menu" }).click();
-    const sheet = page.getByRole("dialog", { name: "Site menu" });
-    await expect(sheet.getByRole("link", { name: "Download CV (PDF)" })).toBeVisible();
-    await expect(sheet.getByRole("link", { name: "Email me" })).toHaveAttribute("href", /^mailto:/);
-
+    await openMenu(page);
     await page.keyboard.press("Escape");
-    await expect(sheet).toBeHidden();
-  });
-
-  test("tapping the dimmed page closes it, and closed links can't take focus", async ({ page }) => {
-    await page.goto("/");
-    const firstLink = page.locator("#mobile-navigation a").first();
-    expect(await firstLink.evaluate((el) => (el.focus(), document.activeElement === el))).toBe(false);
-
-    await page.getByRole("button", { name: "Open menu" }).click();
-    const sheet = page.getByRole("dialog", { name: "Site menu" });
-    await expect(sheet).toBeVisible();
-    const viewport = page.viewportSize()!;
-    await page.mouse.click(viewport.width / 2, viewport.height - 20);
-    await expect(sheet).toBeHidden();
+    await expect(menu(page)).toBeHidden();
     await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
+    await expect(page.locator("#main-content")).not.toHaveAttribute("inert");
   });
 
-  test("opening it mid-page keeps the reader's place and the close button in view", async ({ page }) => {
-    await page.goto("/");
+  test("closed links can't take focus, and an open menu keeps Tab in the header", async ({ page, browserName }) => {
+    const first = page.locator("#menu a").first();
+    expect(await first.evaluate((el) => (el.focus(), document.activeElement === el))).toBe(false);
+
+    test.skip(browserName === "webkit", "Safari skips links on Tab unless Option is held");
+    await openMenu(page);
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => !!document.activeElement!.closest("header"))).toBe(true);
+    }
+  });
+
+  test("opening it mid-page keeps the reader's place", async ({ page }) => {
     await page.evaluate(() => window.scrollTo({ top: 1400, behavior: "instant" }));
-    const box = (await page.locator(".site-nav__toggle").boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.getByRole("dialog", { name: "Site menu" })).toBeVisible();
+    await openMenu(page);
+    await expect(menu(page)).toBeVisible();
     expect(await page.evaluate(() => window.scrollY)).toBe(1400);
     await expect(page.getByRole("button", { name: "Close menu" })).toBeInViewport();
   });
+
+  test("it closes and unlocks the page when the screen turns wide", async ({ page }) => {
+    await openMenu(page);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(page.locator("#main-content")).not.toHaveAttribute("inert");
+    await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
+    await expect(menu(page)).toBeHidden();
+  });
 });
 
-test("an open menu closes and unlocks the page when the screen turns wide", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.locator("#main-content")).toHaveAttribute("inert", "");
-
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await expect(page.locator("#main-content")).not.toHaveAttribute("inert");
-  await expect(page.locator("#main-content")).not.toHaveAttribute("aria-hidden");
-  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
-  await expect(page.locator(".site-nav__toggle")).not.toBeFocused();
-
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await expect(page.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("dialog", { name: "Site menu" })).toBeHidden();
-});
-
-test("the desktop menu with Projects fits at its narrowest width", async ({ page }) => {
-  await page.setViewportSize({ width: 961, height: 700 });
-  await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Primary" });
-  await expect(nav.locator(".site-nav__link")).toHaveText(["Experience", "Work", "Projects", "Skills"]);
-  // Every control sits inside the bar, on one row, without overlapping its neighbour.
-  const bar = (await nav.boundingBox())!;
-  let right = bar.x;
-  for (const item of await nav.locator(".wordmark, .site-nav__link, .theme-toggle, .site-nav__action").all()) {
-    const box = (await item.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(right);
-    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
-    right = box.x + box.width;
-  }
-  expect(right).toBeLessThanOrEqual(bar.x + bar.width);
-});
-
-test("the mobile menu with Projects fits a 360x640 phone without scrolling", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  const sheet = page.getByRole("dialog", { name: "Site menu" });
-  await expect(sheet.locator(".menu-sheet__link")).toHaveText(["Experience", "Work", "Projects", "Skills", "Contact"]);
-  await expect(sheet.getByRole("link", { name: "Email me" })).toBeInViewport({ ratio: 1 });
-  expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
-});
-
-for (const width of [360, 375, 390]) {
-  test(`the ${width}px phone bar has Contact beside the whole name`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 700 });
-    await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Primary" });
-    const contact = nav.getByRole("link", { name: "Contact" });
-    expect(Math.round((await contact.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
-    expect(await nav.locator(".wordmark__text").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+for (const lang of ["en", "es"]) {
+  test(`the desktop navbar fits at its narrowest width (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 860, height: 700 });
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    // Every control sits inside the bar, on one row, without overlapping its neighbour.
+    const bar = (await page.locator(".nav").boundingBox())!;
+    let right = bar.x;
+    for (const item of await page.locator(".nav :is(.nav__name, .nav__links a, .nav__langs button)").all()) {
+      const box = (await item.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(right - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+      right = box.x + box.width;
+    }
+    expect(right).toBeLessThanOrEqual(bar.x + bar.width);
   });
 }
 
-test("under 360px the bar drops Contact and keeps the whole name", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+for (const width of [320, 360, 390]) {
+  test(`the ${width}px phone bar shows the whole name`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/");
+    expect(await page.locator(".nav__name").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("the whole menu fits a 360x640 phone without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Primary" });
-  await expect(nav.locator(".site-nav__action")).toBeHidden();
-  expect(await nav.locator(".wordmark__text").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await openMenu(page);
+  await expect(menu(page).getByRole("link")).toHaveText(["Projects", "QA", "Tools", "How I work", "Contact"]);
+  expect(await menu(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
 });
 
-test("Contact in the phone bar also closes an open menu", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("'See it running' opens the laptop until the demo fills the window and can be used", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Contact" }).click();
-  await expect(page.getByRole("dialog", { name: "Site menu" })).toBeHidden();
-  await expect(page.locator("#contact")).toBeInViewport();
+  await page.waitForTimeout(500);
+  await page.getByRole("link", { name: "See it running" }).click();
+  await expect(page.locator("#demo")).toBeFocused();
+  await expect(page.locator(".show")).toHaveCSS("transform", "none");
+  await expect(page.locator(".laptop")).toBeHidden();
+  await page.getByRole("tab", { name: "Board" }).click();
+  await expect(page.getByRole("tab", { name: "Board" })).toHaveAttribute("aria-selected", "true");
+
+  // And back up: the laptop closes again.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.locator(".laptop")).toBeVisible();
+  await expect(page.locator(".name")).toHaveCSS("opacity", "1");
 });
 
-test("the hero links to LinkedIn and GitHub with full-height targets", async ({ page }) => {
+for (const viewport of [
+  { width: 1175, height: 505 },
+  { width: 1440, height: 900 },
+  { width: 2560, height: 1080 },
+  { width: 768, height: 1024 },
+  { width: 390, height: 844 },
+]) {
+  test(`the hero fits a ${viewport.width}x${viewport.height} window`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/?lang=es");
+    await page.waitForTimeout(2200); // the entrance
+    const { screen, intro, cta } = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const { left, right, top, bottom, width, height } = document.querySelector(selector)!.getBoundingClientRect();
+        return { left, right, top, bottom, width, height };
+      };
+      return { screen: box(".laptop__screen"), intro: box(".intro"), cta: box(".open-demo") };
+    });
+    // Never stretched past 16:10, and clear of the words around it.
+    expect(screen.width / screen.height).toBeLessThanOrEqual(1.61);
+    expect(cta.bottom).toBeLessThanOrEqual(viewport.height);
+    if (viewport.width >= 860) {
+      expect(intro.right).toBeLessThan(screen.left);
+      expect(cta.left).toBeGreaterThan(screen.right);
+    } else {
+      expect(intro.top).toBeGreaterThan(screen.bottom);
+      expect(cta.top).toBeGreaterThan(intro.bottom - 1);
+    }
+
+    // Open, the whole demo is on screen under the navbar.
+    await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.45, behavior: "instant" }));
+    await expect(page.locator(".show")).toHaveCSS("transform", "none");
+    await expect(page.locator(".cp-bar")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".cp-viewport")).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("contact offers the email, the CV, LinkedIn and GitHub with full-height targets", async ({ page }) => {
   await page.goto("/");
+  const contact = page.locator(".contact");
+  await expect(contact.getByRole("link", { name: "@" })).toHaveAttribute("href", /^mailto:/);
   for (const [name, href] of [
     ["LinkedIn", "https://www.linkedin.com/in/cesar-ogs/"],
     ["GitHub", "https://github.com/cesaroctavio"],
   ]) {
-    const link = page.locator("#hero").getByRole("link", { name: `${name} (opens in a new tab)` });
-    await expect(link).toHaveAttribute("href", href);
-    await expect(link).toHaveAttribute("target", "_blank");
-    expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+    await expect(contact.getByRole("link", { name: `${name} (opens in a new tab)` })).toHaveAttribute("href", href);
+  }
+  for (const target of await contact.locator("a, button").all()) {
+    expect(Math.round((await target.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   }
 });
 
 test("CV downloads as a PDF", async ({ page }) => {
   await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
   const download = page.waitForEvent("download");
-  await page.locator("#hero").getByRole("link", { name: "Download CV (PDF)" }).click();
+  await page.getByRole("link", { name: "Download CV (PDF)" }).click();
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
 });
 
-test("hero leads to the work, and no copy is aimed at remote US roles", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#hero").getByRole("link", { name: "See my work" })).toHaveAttribute("href", "#work");
-  await expect(page.locator("body")).not.toContainText(/remote|US teams|Pacific Time/i);
-  await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /remote/i);
+test("no copy is aimed at remote US roles, and no placeholder is left in it", async ({ page }) => {
+  for (const lang of ["en", "es"]) {
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator("body")).not.toContainText(/remote|US teams|Pacific Time|sample:|ejemplo:|undefined/i);
+  }
 });
 
-test("contact card offers email, CV and copy", async ({ page }) => {
-  await page.goto("/#contact");
-  const contact = page.locator("#contact");
-  await expect(contact.getByRole("link", { name: "Email me" })).toHaveAttribute("href", /^mailto:/);
-  await expect(contact.getByRole("link", { name: "Download CV (PDF)" })).toBeVisible();
-  await expect(contact.getByRole("button", { name: "Copy email" })).toBeVisible();
-});
-
-test("light theme persists across reloads", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the toggle is the same on mobile");
+test("the sky is the live aurora, or the painted one where WebGL can't run", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F5F4FA");
-});
-
-test("hero backdrop: aurora in dark mode, orbit in light, without console errors", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  page.on("pageerror", (error) => errors.push(error.message));
-  const backdrop = page.locator(".hero__backdrop");
-  const orbit = page.locator(".hero__sky--orbit");
-  const aurora = page.locator(".hero__sky--aurora");
-
-  await page.goto("/");
-  // Browsers without hardware WebGL fall back to the glow + grid ("off"); both outcomes are valid.
-  await expect(backdrop).toHaveAttribute("data-sky", /^(on|off)$/);
-  await expect(orbit).toHaveCount(0);
-
-  // The orbit is Canvas 2D, so it runs everywhere, headless included.
-  await page.evaluate(() => localStorage.setItem("theme", "light"));
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(backdrop).toHaveAttribute("data-sky", "on");
-  await expect(orbit).toHaveCount(1);
-  await expect(aurora).toHaveCount(0);
-
-  expect(errors).toEqual([]);
+  await expect(page.locator(".sky")).toHaveAttribute("data-sky", /^(on|off)$/);
 });
 
 test("metadata points at the canonical domain", async ({ page, request, isMobile }) => {

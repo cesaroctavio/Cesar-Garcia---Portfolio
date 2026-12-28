@@ -1,39 +1,26 @@
 :root {
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 120px; --section-gap-l: 176px;
-  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  /* Theme · Índigo nocturno · dark (default) */
-  --color-paper: #0C0B12; --color-paper-2: #16141F; --color-paper-3: #1E1B2B;
-  --color-ink: #EEEDF5; --color-ink-2: #CFCCE0; --color-muted: #9693A8;
-  --color-rule: #26233A; --color-rule-2: #3A3652;
-  --color-accent: #A89BFF; --color-accent-2: #7F95FF; --color-accent-ink: #14102E; --color-focus: #BDB3FF;
-  --glow: rgb(124 106 255 / 0.22); --glow-2: rgb(110 139 255 / 0.10); --grid-line: rgb(168 155 255 / 0.07);
-  --card-sheen: linear-gradient(180deg, rgb(140 128 255 / 0.11), rgb(120 124 255 / 0.03) 55%); --card-edge: rgb(168 155 255 / 0.17);
-  --card-fill: color-mix(in oklab, var(--color-paper-2) 90%, transparent); --card-tint: rgb(140 128 255 / 0.10);
-  --shadow-demo: 0 40px 90px -40px rgb(4 3 10 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.02);
-  --color-error: #FF8E8A; --color-success: #6EE7A8;
-  --shadow-nav: 0 16px 40px -24px rgb(6 5 12 / 0.6);
-  --font-display: "Satoshi", "Figtree", ui-sans-serif, system-ui, sans-serif; --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif; --font-outlier: "JetBrains Mono", ui-monospace, monospace;
-  --display-weight: 900; --nav-h: 84px;
-  --radius-feature: 32px; --radius-card: 24px; --radius-md: 16px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
-  --tracking-display: -0.01em;
-}
+  color-scheme: dark;
 
-/* Theme · Índigo nocturno · light */
-:root[data-theme="light"] {
-  --color-paper: #F5F4FA; --color-paper-2: #FFFFFF; --color-paper-3: #ECEAF4;
-  --color-ink: #14121C; --color-ink-2: #3A3748; --color-muted: #5E5B6E;
-  --color-rule: #DDDAEA; --color-rule-2: #C3BFD6;
-  --color-accent: #5440D6; --color-accent-2: #3E5BD6; --color-accent-ink: #FFFFFF; --color-focus: #5440D6;
-  --glow: rgb(84 64 214 / 0.14); --glow-2: rgb(62 91 214 / 0.08); --grid-line: rgb(84 64 214 / 0.08);
-  --card-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.6), transparent 40%); --card-edge: var(--color-rule);
-  --card-fill: var(--color-paper-2); --card-tint: rgb(84 64 214 / 0.06);
-  --shadow-demo: 0 40px 90px -40px rgb(40 30 90 / 0.28);
-  --color-error: #C2342B; --color-success: #1E7A4A;
-  --shadow-nav: 0 16px 40px -24px rgb(20 18 28 / 0.2);
+  /* Surfaces and text. --color-paper is repeated in index.html (theme-color) and aurora/shader.ts. */
+  --color-paper: #080e12; --color-paper-2: #0e161b; --color-paper-3: #18232a;
+  --color-ink: #eaf2f1; --color-ink-2: #cbd6d8; --color-soft: #b3c2c4; --color-muted: #94a5a9;
+  --color-line: #ffffff1c; --color-lift: #ffffff1a;
+  --color-ice: #a7dccf; --color-ice-bright: #d5f4ec; --color-focus: #a7dccf;
+
+  /* The Checkpoint demo keeps its own lilac accent. */
+  --color-accent: #a89bff; --color-accent-2: #7f95ff; --color-accent-ink: #14102e;
+  --color-rule: #1e2a31; --color-rule-2: #31414a; --color-error: #ff8e8a; --color-success: #6ee7a8;
+  --glow: rgb(124 106 255 / 0.22); --card-sheen: linear-gradient(180deg, rgb(140 128 255 / 0.09), transparent 55%);
+  --shadow-demo: 0 50px 100px -40px rgb(2 4 8 / 0.9), 0 0 0 1px rgb(255 255 255 / 0.03);
+
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; --font-display: var(--font-body);
+  --font-outlier: "JetBrains Mono", ui-monospace, monospace;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-ui: 0.9375rem;
+
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px;
+  --side: clamp(16px, 3.4vw, 56px); --gap: clamp(12px, 1.4vw, 20px);
+  --radius-pill: 999px; --radius-sheet: clamp(28px, 3.6vw, 52px);
+
+  --ease-swift: cubic-bezier(0.32, 0.72, 0, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-short: 220ms;
 }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Cesar Garcia, Senior QA Automation Engineer in Tijuana. I build and maintain Playwright suites for online stores." />
+    <meta name="description" content="Cesar Garcia, Senior QA Engineer in Tijuana. I solve real problems with software: I test it, and I build it too." />
     <link rel="canonical" href="https://cesar-garcia-portfolio.vercel.app/" />
 
     <!-- Open Graph -->
@@ -11,34 +11,28 @@
     <meta property="og:site_name" content="Cesar Garcia" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://cesar-garcia-portfolio.vercel.app/" />
-    <meta property="og:title" content="Cesar Garcia | Senior QA Automation Engineer" />
-    <meta property="og:description" content="Cesar Garcia, Senior QA Automation Engineer in Tijuana. I build and maintain Playwright suites for online stores." />
+    <meta property="og:title" content="Cesar Garcia | Senior QA Engineer who builds products" />
+    <meta property="og:description" content="Cesar Garcia, Senior QA Engineer in Tijuana. I solve real problems with software: I test it, and I build it too." />
     <meta property="og:image" content="https://cesar-garcia-portfolio.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Cesar Garcia, Senior QA automation engineer: 7+ years in QA, 17 countries, 55 Playwright specs, 60 page object files." />
+    <meta property="og:image:alt" content="Cesar Garcia, Senior QA Engineer who also builds products: the name over northern lights, with a laptop running a QA app." />
 
     <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Cesar Garcia | Senior QA Automation Engineer" />
-    <meta name="twitter:description" content="Cesar Garcia, Senior QA Automation Engineer in Tijuana. I build and maintain Playwright suites for online stores." />
+    <meta name="twitter:title" content="Cesar Garcia | Senior QA Engineer who builds products" />
+    <meta name="twitter:description" content="Cesar Garcia, Senior QA Engineer in Tijuana. I solve real problems with software: I test it, and I build it too." />
     <meta name="twitter:image" content="https://cesar-garcia-portfolio.vercel.app/og-image.png" />
 
-    <!-- Must match --color-paper in src/tokens.css (dark and light); a spec checks it. -->
-    <meta name="theme-color" content="#0C0B12" />
+    <!-- Must match --color-paper in src/tokens.css; a spec checks it. -->
+    <meta name="theme-color" content="#080e12" />
     <script>
-      document.documentElement.classList.add("js");
-      try {
-        if (localStorage.getItem("theme") === "light") {
-          document.documentElement.dataset.theme = "light";
-          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F5F4FA");
-        }
-      } catch (e) {}
+      // Before paint, so the hero starts in its scrolling layout. App keeps it in step afterwards.
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
     </script>
-    <title>Cesar Garcia | Senior QA Automation Engineer</title>
+    <title>Cesar Garcia | Senior QA Engineer who builds products</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=indigo" />
-    <link rel="preload" href="/fonts/satoshi-900.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/figtree-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>

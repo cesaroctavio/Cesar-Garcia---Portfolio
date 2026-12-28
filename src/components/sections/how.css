@@ -1,0 +1,14 @@
+.how__row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 5fr); gap: var(--gap); align-items: end; margin-top: clamp(40px, 5vw, 76px); }
+.how .plate { display: flex; flex-direction: column; gap: 12px; min-height: 250px; padding: clamp(24px, 2.5vw, 38px); background: #0e161bd9; }
+.how li:nth-child(2) .plate { min-height: min(340px, 50svh); }
+.how li:nth-child(3) .plate { min-height: min(430px, 62svh); background: radial-gradient(90% 80% at 80% 0, #2c7a6c80, transparent), #0e161bd9; }
+.how h3 { font-size: clamp(1.6rem, 2.3vw, 2.25rem); line-height: 1.08; }
+.how p { max-width: 34ch; color: var(--color-soft); }
+.figure { width: min(100%, 300px); margin-bottom: auto; padding-bottom: 20px; overflow: visible; fill: none; stroke: #ffffff66; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.figure__hot { stroke: var(--color-ice); stroke-width: 2.6; }
+circle.figure__hot { fill: var(--color-ice); stroke: none; }
+
+@media (max-width: 859px) {
+  .how__row { grid-template-columns: minmax(0, 1fr); }
+  .how li .plate { min-height: 0 !important; }
+}

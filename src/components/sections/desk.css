@@ -1,0 +1,55 @@
+/* With motion the stage sticks while .desk scrolls by, and usePageScroll.ts opens the laptop.
+   Without it the demo simply follows the hero. */
+.desk { position: relative; }
+.motion .desk { height: 380svh; }
+.motion .stage { position: sticky; top: 0; height: 100svh; min-height: 440px; overflow: clip; }
+.hero { position: relative; height: 100svh; min-height: 440px; overflow: clip; }
+.motion .hero { position: absolute; inset: 0; height: auto; }
+
+.name { position: absolute; inset: clamp(76px, 11svh, 120px) 0 auto; font-weight: 600; font-size: min(15.6vw, 36svh); line-height: 0.95; letter-spacing: -0.062em; text-align: center; white-space: nowrap; color: #f3faf9; }
+.name__word, .name__word span { display: inline-block; }
+
+/* --w and --h are the screen's size, --cy its centre. These hold until the script measures the window. */
+.laptop { --h: 48svh; --w: min(48vw, 76.8svh); --cy: 60svh; --bezel: 10px; position: absolute; z-index: 2; left: calc(50% - var(--w) / 2); top: calc(var(--cy) - var(--h) / 2); width: var(--w); }
+.laptop__lid { position: relative; height: var(--h); transform-origin: 50% 100%; }
+.laptop__lid::before { content: ""; position: absolute; inset: calc(var(--bezel) * -1); border: var(--bezel) solid #07090b; border-radius: 16px; box-shadow: 0 0 0 1.5px #5d6d74, inset 0 0 0 1px #000; }
+.laptop__screen { position: absolute; inset: 0; overflow: hidden; background: #05090c; }
+.laptop__screen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.motion .laptop__screen img { display: none; }
+.laptop__deck { position: relative; height: calc(var(--w) * 0.075); margin: var(--bezel) calc(var(--w) * -0.064) 0; clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); background: linear-gradient(#39464c, #7d8d93); }
+.laptop__deck::before { content: ""; position: absolute; inset: 12% 14% 36%; clip-path: polygon(1.6% 0, 98.4% 0, 100% 100%, 0 100%); background: repeating-linear-gradient(90deg, #0000 0 6.2%, #4b5a60 6.2% 6.7%), repeating-linear-gradient(#0d1316 0 22%, #4b5a60 22% 27%); }
+.laptop__deck::after { content: ""; position: absolute; inset: auto 40% 5%; height: 24%; border-radius: 3px; background: #6c7c82; }
+.laptop__lip { height: calc(var(--w) * 0.014); margin: 0 calc(var(--w) * -0.064); border-radius: 0 0 14px 14px; background: linear-gradient(#a9b8bd, #46545a); box-shadow: 0 34px 60px 6px #000c; }
+
+.intro { position: absolute; z-index: 3; left: var(--side); bottom: clamp(22px, 5svh, 48px); max-width: min(17.6vw, 340px); font-size: 1.125rem; line-height: 1.45; color: var(--color-ink-2); }
+.intro strong { display: block; margin-bottom: 12px; font-size: clamp(1.2rem, 1.66vw, 2rem); font-weight: 500; letter-spacing: -0.03em; line-height: 1.12; color: var(--color-ink); }
+.intro strong span { display: block; }
+.open-demo { position: absolute; z-index: 3; right: var(--side); bottom: clamp(22px, 5svh, 48px); }
+
+/* What is on the laptop: Checkpoint. */
+.show { position: relative; z-index: 4; padding: 40px 0; }
+.motion .show { position: absolute; inset: 0; padding: 0; overflow: hidden; will-change: transform; }
+.show__wall { display: none; }
+.motion .show__wall { display: block; }
+.demo { width: min(100% - var(--side) * 2, 1100px); margin: 0 auto; scroll-margin-top: 80px; }
+.motion .demo { position: absolute; top: 84px; left: 50%; margin: 0; translate: -50% 0; }
+
+/* The entrance: the name comes into focus, the laptop opens, the demo lights up. */
+.motion .name__word span { animation: name-in 1.3s var(--ease-out) calc(var(--i) * 45ms) backwards; }
+.motion .laptop__lid { animation: lid-open 1.6s var(--ease-out) 300ms backwards; }
+.motion .show { animation: screen-on 700ms ease-out 1.35s backwards; }
+@keyframes name-in { from { opacity: 0; filter: blur(14px); transform: translateY(70%) scale(0.9); } }
+@keyframes lid-open { from { transform: perspective(1500px) rotateX(-92deg); } to { transform: perspective(1500px) rotateX(0deg); } }
+@keyframes screen-on { from { opacity: 0; } }
+
+@media (max-width: 859px) {
+  .name { top: 84px; font-size: min(27vw, 15svh); line-height: 0.84; white-space: normal; }
+  /* Upright screens get a phone in place of the laptop. */
+  .laptop { --h: 40svh; --w: 40vw; --cy: 51svh; --bezel: 8px; }
+  .laptop__lid::before { border-radius: 34px; }
+  .laptop__screen { border-radius: 26px; }
+  .laptop__deck, .laptop__lip { display: none; }
+  .intro { right: var(--side); bottom: 96px; max-width: none; font-size: 1rem; }
+  .intro strong { margin-bottom: 6px; font-size: 1.375rem; }
+  .open-demo { left: var(--side); bottom: 22px; justify-content: space-between; }
+}

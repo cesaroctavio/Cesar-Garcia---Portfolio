@@ -24,8 +24,14 @@ async function scrollSettled(page: Page) {
     .toBe(true);
 }
 
-async function setTheme(page: Page, theme: "dark" | "light") {
-  await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+/** Loads the page and gives focus back to it, scrolled to where the demo fills the window. */
+async function openDemo(page: Page) {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const share = document.documentElement.classList.contains("motion") ? innerHeight * 1.45 : document.getElementById("demo")!.getBoundingClientRect().top + scrollY - 90;
+    window.scrollTo({ top: share, behavior: "instant" });
+  });
+  await expect(page.locator(".cp-viewport")).toBeInViewport({ ratio: 0.5 });
 }
 
 test.describe("health on every device", () => {
@@ -53,7 +59,7 @@ test.describe("health on every device", () => {
       [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family.replace(/"/g, "")} ${f.weight}`),
     );
     expect(thirdParty).toEqual([]);
-    expect(loaded).toEqual(expect.arrayContaining(["Satoshi 900", "Figtree 400", "Figtree 600"]));
+    expect(loaded).toEqual(expect.arrayContaining(["Plus Jakarta Sans 200 800"]));
   });
 
   test("never scrolls sideways", async ({ page }) => {
@@ -66,28 +72,24 @@ test.describe("health on every device", () => {
     expect(scroll).toBeLessThanOrEqual(client);
   });
 
-  for (const theme of ["dark", "light"] as const) {
-    test(`has no serious accessibility violations (${theme})`, async ({ page }) => {
-      await setTheme(page, theme);
-      await page.goto("/");
-      await scrollThrough(page);
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      const serious = results.violations
-        .filter((v) => v.impact === "serious" || v.impact === "critical")
-        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-      expect(serious).toEqual([]);
-    });
-
-    test(`full-page capture (${theme})`, async ({ page }, testInfo) => {
-      await setTheme(page, theme);
-      await page.goto("/");
-      await scrollThrough(page);
-      // Instant, not the page's smooth scroll: a capture mid-scroll repeats the header and hero.
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await page.waitForTimeout(300);
-      await page.screenshot({ path: testInfo.outputPath(`${theme}-full.png`), fullPage: true });
+  for (const lang of ["en", "es"]) {
+    test(`has no serious accessibility violations (${lang})`, async ({ page }) => {
+      await page.goto(`/?lang=${lang}`);
+      // Each section on its own, since the sheets cover each other. With reduced motion they all lie flat.
+      for (const reducedMotion of ["no-preference", "reduce"] as const) {
+        await page.emulateMedia({ reducedMotion });
+        for (const id of ["top", "projects", "qa", "tools", "how", "contact"]) {
+          await page.evaluate((i) => document.getElementById(i)!.scrollIntoView({ behavior: "instant" }), id);
+          await page.waitForTimeout(400);
+          const results = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+            .analyze();
+          const serious = results.violations
+            .filter((v) => v.impact === "serious" || v.impact === "critical")
+            .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+          expect(serious, `#${id}, ${reducedMotion}`).toEqual([]);
+        }
+      }
     });
   }
 
@@ -108,11 +110,11 @@ test.describe("health on every device", () => {
       const overflowing = [...document.querySelectorAll<HTMLElement>("body *")]
         .filter((el) => {
           const r = el.getBoundingClientRect();
-          return r.width > 0 && (r.right > vw + 1 || r.left < -1) && !el.closest("[aria-hidden='true'], .menu-sheet, .skip") && !inScroller(el.parentElement);
+          return r.width > 0 && (r.right > vw + 1 || r.left < -1) && !el.closest("[aria-hidden='true'], .menu, .skip, .pile") && !inScroller(el.parentElement);
         })
         .map((el) => `${el.tagName.toLowerCase()}.${el.className} → ${Math.round(el.getBoundingClientRect().right)}px`)
         .slice(0, 5);
-      const toggle = document.querySelector(".site-nav__toggle")!.getBoundingClientRect();
+      const toggle = document.querySelector(".nav__burger")!.getBoundingClientRect();
       const toggleOk = toggle.width === 0 || (toggle.left >= 0 && toggle.right <= vw);
       return { overflowing, toggleOk };
     });
@@ -122,7 +124,7 @@ test.describe("health on every device", () => {
 
   test("interactive targets are at least 24px on touch screens", async ({ page, isMobile }) => {
     test.skip(!isMobile, "touch target size matters on touch devices");
-    await page.goto("/");
+    await openDemo(page); // on the closed laptop its tabs are only a picture
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("a[href], button, summary")]
         .map((el) => ({ el, r: el.getBoundingClientRect() }))
@@ -148,50 +150,41 @@ test.describe("navigation", () => {
     test.skip(isMobile, "desktop nav links collapse into the menu on small screens");
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Primary" });
-    for (const name of ["Experience", "Work", "Projects", "Skills"]) {
+    for (const name of ["Projects", "QA", "Tools", "How I work", "Contact"]) {
       const link = nav.getByRole("link", { name, exact: true });
       await link.click();
       await scrollSettled(page);
-      const target = (await link.getAttribute("href"))!;
-      await expect(page.locator(target)).toBeInViewport();
+      const id = (await link.getAttribute("href"))!;
+      expect(Math.abs(await page.locator(id).evaluate((el) => el.getBoundingClientRect().top))).toBeLessThanOrEqual(2);
+      await expect(page.locator(`${id} + .sheet h2`)).toBeInViewport({ ratio: 1 });
       await expect(link).toHaveAttribute("aria-current", "location");
+      await expect(nav.locator("[aria-current]")).toHaveCount(1);
     }
-    await nav.getByRole("link", { name: "Contact" }).click();
-    await expect(page.locator("#contact")).toBeInViewport();
   });
 
-  test("nav highlights the section being read, not the padding above it", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the highlight lives in the desktop nav");
+  test("headings fade out before they slide under the navbar", async ({ page }) => {
+    // In a short window the sections are taller than the screen, so their headings scroll past it.
+    await page.setViewportSize({ width: 1175, height: 505 });
     await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Primary" });
-    const current = nav.locator('[aria-current="location"]');
-
-    // The Work heading sits mid-screen while Experience still fills the top of the viewport.
+    const title = page.locator("#projects-title");
+    const seen = () => title.evaluate((el) => Number(getComputedStyle(el.parentElement!).opacity));
+    await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
+    await expect.poll(seen).toBe(1);
     await page.evaluate(() => {
-      const heading = document.getElementById("work-title")!;
-      window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - innerHeight * 0.3, behavior: "instant" });
+      const box = document.getElementById("projects-title")!.getBoundingClientRect();
+      window.scrollBy({ top: box.top - 20, behavior: "instant" });
     });
-    await expect(current).toHaveText("Work");
-
-    await page.evaluate(() => {
-      const heading = document.getElementById("projects-title")!;
-      window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - innerHeight * 0.2, behavior: "instant" });
-    });
-    await expect(current).toHaveText("Projects");
-
-    // At the very bottom the last section wins even if it never reaches the reading line.
-    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
-    await expect(current).toHaveText("Contact");
+    await expect.poll(seen).toBe(0);
   });
 
   test("mobile menu links close the sheet and reach their section", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the menu sheet only exists on small screens");
     await page.goto("/");
     await page.getByRole("button", { name: "Open menu" }).click();
-    const sheet = page.getByRole("dialog", { name: "Site menu" });
-    await sheet.getByRole("link", { name: "Skills" }).click();
+    const sheet = page.getByRole("navigation", { name: "Site menu" });
+    await sheet.getByRole("link", { name: "Tools" }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.locator("#skills")).toBeInViewport();
+    await expect(page.locator("#tools-title")).toBeInViewport();
   });
 
   test("skip link moves focus to the main content", async ({ page, browserName, isMobile }) => {
@@ -206,49 +199,45 @@ test.describe("navigation", () => {
     await expect(page.locator("#main-content")).toBeFocused();
   });
 
-  test("back-to-top appears after scrolling and returns to the top", async ({ page, isMobile, browserName }) => {
-    test.skip(isMobile, "back-to-top is hidden on small screens");
-    test.fixme(browserName === "webkit", "headless WebKit stalls programmatic smooth scroll in 2 of 3 runs; check by hand in Safari");
+  test("the name in the navbar goes back to the top", async ({ page }) => {
     await page.goto("/");
-    const toTop = page.getByRole("button", { name: "Scroll to top" });
-    await expect(toTop).toHaveCount(0);
-    await page.evaluate(() => window.scrollTo(0, 2000));
-    await expect(toTop).toBeVisible();
-    await toTop.click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);
+    await page.evaluate(() => window.scrollTo({ top: 3000, behavior: "instant" }));
+    await page.getByRole("link", { name: "Cesar Garcia, back to top" }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("tabbing forward and back always brings the focused control into view", async ({ page, isMobile, browserName }) => {
+    test.skip(isMobile, "Tab is a keyboard feature");
+    test.skip(browserName === "webkit", "Safari skips links on Tab unless Option is held");
+    await page.goto("/");
+    await page.waitForTimeout(500);
+    const main = await page.evaluate(() => {
+      document.getElementById("main-content")!.focus();
+      return document.querySelectorAll("main a, main button:not([tabindex='-1'])").length;
+    });
+    const covered: string[] = [];
+    for (const key of ["Tab", "Shift+Tab"]) {
+      for (let i = 0; i < main; i++) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(120);
+        const hidden = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement;
+          if (!el.closest("main") || el.id === "main-content") return "";
+          const box = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return hit && (el.contains(hit) || hit.contains(el)) ? "" : el.textContent!.trim();
+        });
+        if (hidden) covered.push(`${key}: ${hidden}`);
+      }
+    }
+    expect(covered).toEqual([]);
   });
 });
 
 test.describe("content and actions", () => {
-  test("the current role starts open", async ({ page }) => {
-    await page.goto("/");
-    const roles = page.locator(".role__details");
-    await expect(roles.first()).toHaveAttribute("open", "");
-    await expect(roles.first().locator(".role__points li").first()).toBeVisible();
-    await expect(roles.nth(1)).not.toHaveAttribute("open", "");
-  });
-
-  test("roles open and close with pointer and keyboard", async ({ page }) => {
-    await page.goto("/");
-    const role = page.locator(".role__details").nth(1);
-    const summary = role.locator("summary");
-    await summary.scrollIntoViewIfNeeded();
-    await summary.click();
-    await expect(role).toHaveAttribute("open", "");
-    await expect(role.locator(".role__points li").first()).toBeVisible();
-    await summary.focus();
-    await page.keyboard.press("Enter");
-    await expect(role).not.toHaveAttribute("open", "");
-  });
-
-  test("stats show their real values from the first frame", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator(".stats .stat__value")).toHaveText(["7+", "17", "55", "60"]);
-  });
-
   test("CV link serves a PDF", async ({ page, request }) => {
     await page.goto("/");
-    const href = await page.locator("#hero").getByRole("link", { name: "Download CV (PDF)" }).getAttribute("href");
+    const href = await page.getByRole("link", { name: "Download CV (PDF)" }).getAttribute("href");
     const res = await request.get(href!);
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toContain("application/pdf");
@@ -268,7 +257,7 @@ test.describe("content and actions", () => {
     test.skip(browserName !== "chromium", "clipboard permissions are Chromium-only in Playwright");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/#contact");
-    await page.locator("#contact").getByRole("button", { name: "Copy email" }).click();
+    await page.getByRole("button", { name: "Copy email" }).click();
     await expect(page.getByRole("status")).toHaveText("Copied to clipboard.");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("@");
   });
@@ -278,96 +267,171 @@ test.describe("content and actions", () => {
       Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     });
     await page.goto("/#contact");
-    await page.locator("#contact").getByRole("button", { name: "Copy email" }).click();
+    await page.getByRole("button", { name: "Copy email" }).click();
     await expect(page.getByRole("status")).toContainText("Couldn’t copy automatically");
     expect(await page.evaluate(() => window.getSelection()?.toString())).toContain("@");
   });
 });
 
 test.describe("preferences", () => {
-  test("theme toggles both ways and survives a reload", async ({ page }) => {
+  test("the language switches, is remembered, and a link can ask for it", async ({ page }) => {
     await page.goto("/");
-    const html = page.locator("html");
-    await expect(html).not.toHaveAttribute("data-theme", "light");
-    await page.getByRole("button", { name: "Switch to light mode" }).click();
-    await expect(html).toHaveAttribute("data-theme", "light");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.getByRole("button", { name: "Español" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator("#projects-title")).toHaveText("Lo que he construido");
+    await expect(page).toHaveTitle(/crea productos/);
     await page.reload();
-    await expect(html).toHaveAttribute("data-theme", "light");
-    await page.getByRole("button", { name: "Switch to dark mode" }).click();
-    await expect(html).not.toHaveAttribute("data-theme", "light");
+    await expect(page.locator("#projects-title")).toHaveText("Lo que he construido");
+
+    // The link wins over the last choice, and a new choice wins over the link.
+    await page.goto("/?lang=en");
+    await expect(page.locator("#projects-title")).toHaveText("Things I've built");
+    await page.getByRole("button", { name: "Español" }).click();
     await page.reload();
-    await expect(html).not.toHaveAttribute("data-theme", "light");
+    await expect(page.locator("#projects-title")).toHaveText("Lo que he construido");
   });
 
-  test("browser bar colour matches the page background in both themes", async ({ page }) => {
-    const paper = () =>
-      page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-paper").trim().toUpperCase());
-    const meta = () => page.locator('meta[name="theme-color"]').getAttribute("content").then((v) => v?.toUpperCase());
-
-    await page.goto("/");
-    expect(await meta()).toBe(await paper());
-    await page.getByRole("button", { name: "Switch to light mode" }).click();
-    expect(await meta()).toBe(await paper());
-    await page.reload();
-    expect(await meta()).toBe(await paper());
+  test("an unknown language falls back to English", async ({ page }) => {
+    await page.goto("/?lang=toString");
+    await expect(page.locator("#projects-title")).toHaveText("Things I've built");
   });
 
-  test("reduced motion shows everything immediately", async ({ page }) => {
+  test("browser bar colour matches the page background", async ({ page }) => {
+    await page.goto("/");
+    const paper = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-paper").trim());
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", paper);
+  });
+
+  test("reduced motion lays the page out flat, also when it is switched on mid-visit", async ({ page }) => {
+    const flat = () =>
+      page.evaluate(() => ({
+        sheets: [...document.querySelectorAll(".sheet")].map((el) => getComputedStyle(el).position),
+        hidden: [...document.querySelectorAll("main *")].filter((el) => getComputedStyle(el).opacity === "0").length,
+        cut: [...document.querySelectorAll<HTMLElement>(".stage, .sheet")].filter((el) => el.style.clipPath).length,
+        demoBelowHero: document.querySelector(".demo")!.getBoundingClientRect().top >= document.querySelector(".hero")!.getBoundingClientRect().bottom,
+      }));
+    const expected = { sheets: Array(5).fill("relative"), hidden: 0, cut: 0, demoBelowHero: true };
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo({ top: 2500, behavior: "instant" }));
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    await expect(page.locator(".stat__value").first()).toHaveText("7+");
-    const hidden = await page.evaluate(() =>
-      [...document.querySelectorAll("[data-reveal], .word, .hero__fade")].filter(
-        (el) => getComputedStyle(el).opacity === "0",
-      ).length,
-    );
-    expect(hidden).toBe(0);
+    await expect.poll(flat).toEqual(expected);
+    await page.reload();
+    await expect.poll(flat).toEqual(expected);
   });
 });
 
-test("every project card shows its screenshot", async ({ page }) => {
-  await page.goto("/");
-  const shots = page.locator("#projects .repo__shot img");
-  await expect(shots).toHaveCount(3);
-  for (const shot of await shots.all()) {
-    await shot.scrollIntoViewIfNeeded();
-    await expect.poll(() => shot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1440);
+test.describe("projects", () => {
+  for (const [name, href] of [
+    ["Barber System", "https://barber-system-ashy.vercel.app"],
+    ["Zaris", "https://zaris-mu.vercel.app"],
+    ["Pet Grooming", "https://pet-grooming-system-sigma.vercel.app"],
+  ]) {
+    test(`${name} shows its screenshot and opens in a new tab`, async ({ page }) => {
+      await page.goto("/");
+      const card = page.locator(".mosaic").getByRole("link", { name });
+      await expect(card).toHaveAttribute("href", href);
+      await expect(card).toHaveAttribute("target", "_blank");
+      const shot = card.locator("img");
+      await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
+      await expect.poll(() => shot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1440);
+    });
   }
+
+  test("what a project solved opens with the mouse, and is always there on touch", async ({ page, isMobile }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
+    const solved = page.locator(".mosaic__solved").first();
+    const height = () => solved.evaluate((el) => el.getBoundingClientRect().height);
+    if (!isMobile) {
+      expect(await height()).toBeLessThan(2);
+      await page.locator(".mosaic a").first().hover();
+    }
+    await expect.poll(height).toBeGreaterThan(20);
+  });
 });
 
-test("the public demo repo is linked from Projects", async ({ page }) => {
+test("the storefronts gather into one suite on the way down", async ({ page }) => {
   await page.goto("/");
-  const repo = page.locator("#projects").getByRole("link", { name: /playwright-qa-demo/ });
-  await expect(repo).toHaveAttribute("href", "https://github.com/cesaroctavio/playwright-qa-demo");
-  await expect(repo).toHaveAttribute("target", "_blank");
+  const pile = page.getByRole("img", { name: "17 country storefronts, tested by one suite" });
+  await expect(pile.locator("> div")).toHaveCount(17);
+  await expect(pile).not.toHaveAttribute("data-gathered");
+  await page.evaluate(() => document.getElementById("qa")!.scrollIntoView({ behavior: "instant" }));
+  await pile.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    if (box.top > innerHeight * 0.4) window.scrollBy({ top: box.top - innerHeight * 0.4, behavior: "instant" });
+  });
+  await expect(pile).toHaveAttribute("data-gathered", "");
+  await expect(pile.getByText("1 suite")).toBeVisible();
 });
 
-test("the Pet Grooming System live demo is linked from Projects", async ({ page }) => {
-  await page.goto("/");
-  const demo = page.locator("#projects").getByRole("link", { name: /Pet Grooming System/ });
-  await expect(demo).toHaveAttribute("href", "https://pet-grooming-system-sigma.vercel.app");
-  await expect(demo).toHaveAttribute("target", "_blank");
-});
+test.describe("tools", () => {
+  const lit = (page: Page) => page.locator(".orb[data-lit]");
+  const openTools = async (page: Page) => {
+    await page.goto("/");
+    await page.evaluate(() => document.getElementById("tools")!.scrollIntoView({ behavior: "instant" }));
+    await page.waitForTimeout(2500); // the orbs come up from below
+  };
 
-test("the Barber System live demo is linked from Projects", async ({ page }) => {
-  await page.goto("/");
-  const demo = page.locator("#projects").getByRole("link", { name: /Barber System/ });
-  await expect(demo).toHaveAttribute("href", "https://barber-system-ashy.vercel.app");
-  await expect(demo).toHaveAttribute("target", "_blank");
+  test("an area lights its tools and lets go on a second click", async ({ page }) => {
+    await openTools(page);
+    const areas = page.getByRole("group", { name: "Areas" });
+    const api = areas.getByRole("button", { name: "API" });
+    await api.click();
+    await expect(api).toHaveAttribute("aria-pressed", "true");
+    await expect(lit(page)).toHaveText(["Postman", "REST", "SOAP", "cXML"]);
+    await page.waitForTimeout(700); // on a phone the row of areas slides to the chosen one
+    await api.click();
+    await expect(lit(page)).toHaveCount(0);
+    await expect(areas.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("clicking an orb picks its area; clicking outside or Escape lets it go", async ({ page }) => {
+    await openTools(page);
+    const pickJira = async () => {
+      const box = (await page.locator(".orb", { hasText: "Jira" }).boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(lit(page)).toHaveText(["Jira", "Confluence", "ServiceNow"]);
+    };
+    await pickJira();
+    await page.locator("#tools-title").click();
+    await expect(lit(page)).toHaveCount(0);
+    await page.waitForTimeout(800);
+    await pickJira();
+    await page.keyboard.press("Escape");
+    await expect(lit(page)).toHaveCount(0);
+  });
+
+  test("every orb stays inside the field and none sits on another", async ({ page }) => {
+    await openTools(page);
+    await page.waitForTimeout(2000);
+    const problems = await page.evaluate(() => {
+      const field = document.querySelector(".field")!.getBoundingClientRect();
+      const orbs = [...document.querySelectorAll(".orb")].map((el) => ({ name: el.textContent, box: el.getBoundingClientRect() }));
+      const out = orbs.filter(({ box }) => box.left < field.left - 1 || box.right > field.right + 1 || box.top < field.top - 1 || box.bottom > field.bottom + 1);
+      const overlapping = orbs.flatMap((a, i) =>
+        orbs.slice(i + 1).filter((b) => {
+          const gap = Math.hypot(a.box.x + a.box.width / 2 - b.box.x - b.box.width / 2, a.box.y + a.box.height / 2 - b.box.y - b.box.height / 2);
+          return gap < (a.box.width + b.box.width) / 2 - 4;
+        }).map((b) => `${a.name} over ${b.name}`),
+      );
+      return [...out.map(({ name }) => `${name} is outside`), ...overlapping];
+    });
+    expect(problems).toEqual([]);
+  });
 });
 
 test.describe("Checkpoint demo", () => {
   const selectedTab = (page: Page) => page.locator('.cp-tab[aria-selected="true"]');
 
-  // About 9 s of fake time with the window on screen: tabbing to a tab can leave it below the fold.
+  // About 9 s of fake time.
   async function letRun(page: Page) {
-    await page.locator(".cp-viewport").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(200);
     await page.clock.runFor(9_000);
   }
 
   test("tabs switch scenes by click and by arrow keys", async ({ page }) => {
-    await page.goto("/");
+    await openDemo(page);
     const tabs = page.getByRole("tablist", { name: "Checkpoint demo scenes" }).getByRole("tab");
     await expect(tabs).toHaveCount(5);
     await page.getByRole("tab", { name: "Ticket" }).click();
@@ -383,8 +447,7 @@ test.describe("Checkpoint demo", () => {
   test("autoplays through scenes and the pause button holds it", async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== "chromium" || isMobile, "timing check runs once, on desktop Chromium");
     test.setTimeout(45_000);
-    await page.goto("/");
-    await page.locator(".cp").scrollIntoViewIfNeeded();
+    await openDemo(page);
     await expect(selectedTab(page)).toHaveText("Runs");
     await expect(selectedTab(page)).toHaveText("Trace", { timeout: 12_000 });
     await page.getByRole("button", { name: "Pause demo" }).click();
@@ -398,13 +461,12 @@ test.describe("Checkpoint demo", () => {
     test.skip(browserName !== "chromium" || isMobile, "keyboard behaviour, checked once on desktop Chromium");
     // A fake clock: scenes last about 7 s and runFor() plays them out at once.
     await page.clock.install();
-    await page.goto("/");
-    await page.locator(".cp").scrollIntoViewIfNeeded();
+    await openDemo(page);
     const tab = (name: string) => page.getByRole("tab", { name });
     await expect(page.locator(".cp:not([data-paused])")).toHaveCount(1);
 
-    // The GitHub profile link is the last stop before the demo.
-    await page.locator("#hero").getByRole("link", { name: "GitHub (opens in a new tab)" }).focus();
+    // Focus sits on the demo itself after "See it running"; its tabs are the next stop.
+    await page.locator("#demo").focus();
     await page.keyboard.press("Tab");
     await expect(tab("Runs")).toBeFocused();
     await letRun(page);
@@ -424,20 +486,18 @@ test.describe("Checkpoint demo", () => {
     // Focus leaving the demo lets it run again.
     await page.keyboard.press("Shift+Tab");
     await expect(tab("AI assistant")).toBeFocused();
-    await page.locator("#hero").getByRole("link", { name: "See my work" }).focus();
+    await page.locator("#demo").focus();
     await letRun(page);
     await expect(selectedTab(page)).toHaveText("Ticket");
 
     // A clicked scene plays once and stays on its last frame, and Play carries on from there.
     await tab("Runs").click();
-    await page.mouse.move(0, 0);
     await expect(page.getByRole("button", { name: "Pause demo" })).toBeVisible();
     await letRun(page);
     await letRun(page);
     await expect(selectedTab(page)).toHaveText("Runs");
     await expect(page.locator(".cp-count")).toContainText("54 / 55 passed");
     await page.getByRole("button", { name: "Play demo" }).click();
-    await page.mouse.move(0, 0);
     await expect(selectedTab(page)).toHaveText("Trace");
     await letRun(page);
     await expect(selectedTab(page)).toHaveText("AI assistant");
@@ -446,19 +506,17 @@ test.describe("Checkpoint demo", () => {
   test("leaving with the keyboard does not override the pause button", async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== "chromium" || isMobile, "keyboard behaviour, checked once on desktop Chromium");
     await page.clock.install();
-    await page.goto("/");
-    await page.locator(".cp").scrollIntoViewIfNeeded();
+    await openDemo(page);
     await page.getByRole("button", { name: "Pause demo" }).focus();
     await page.keyboard.press("Enter");
-    await page.locator("#hero").getByRole("link", { name: "See my work" }).focus();
+    await page.locator("#demo").focus();
     await letRun(page);
     await expect(selectedTab(page)).toHaveText("Runs");
   });
 
   test("with reduced motion it holds still and shows each scene's end state", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    await page.locator(".cp").scrollIntoViewIfNeeded();
+    await openDemo(page);
     await expect(page.locator(".cp-row[data-state='failed']")).toBeVisible();
     await expect(page.locator(".cp-count")).toContainText("54 / 55 passed");
     await expect(page.locator(".cp-cursor")).toHaveCount(0);
@@ -472,9 +530,17 @@ test.describe("Checkpoint demo", () => {
     await expect(page.locator(".cp-net__row[data-bad]")).toHaveCSS("opacity", "1");
   });
 
-  test("its text stays readable at this viewport's size", async ({ page }) => {
-    await page.goto("/");
-    await page.locator(".cp").scrollIntoViewIfNeeded();
+  test("it pauses once the first section covers it", async ({ page }) => {
+    await openDemo(page);
+    await expect(page.locator(".cp:not([data-paused])")).toHaveCount(1);
+    await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
+    await expect(page.locator(".cp[data-paused]")).toHaveCount(1);
+  });
+
+  test("its text stays readable at this viewport's size", async ({ page, isMobile }) => {
+    // The window's height sets the demo's size, so a short desktop window shows it smaller.
+    if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
+    await openDemo(page);
     for (const name of ["Runs", "Trace", "AI assistant", "Ticket", "Board"]) {
       await page.getByRole("tab", { name }).click();
       await page.waitForTimeout(300);

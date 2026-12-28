@@ -1,6 +1,5 @@
 import { motionValue, scroll, springValue } from "motion";
-import { pageOffset } from "../backdrop/place";
-import type { BackdropRenderer, Frame } from "../backdrop/types";
+import type { BackdropRenderer } from "../backdrop/types";
 import { fragmentShader, PALETTE, vertexShader } from "./shader";
 
 // Every pixel crosses dozens of layers, so cap the pixels drawn per frame. Phones and small CPUs
@@ -8,20 +7,14 @@ import { fragmentShader, PALETTE, vertexShader } from "./shader";
 const MAX_PIXELS = 900_000;
 const MAX_PIXELS_LIGHT = 620_000;
 const MIN_DPR = 0.5;
-// How far the quiet patch fades out past the text, in CSS px.
-const QUIET_FEATHER = 70;
 // The curtains open from the centre over this many seconds.
 const INTRO = 2.8;
-// The hero's part of the sky ends once Experience is this far down the viewport.
-const END_AT = 0.35;
+// The hero's part of the sky ends this many screens down, while the demo fills the window.
+const END_AT = 2.05;
 // From there on it stays lit at this level, so the text that sits straight on it keeps AA.
 const PAGE_LEVEL = 0.66;
 // How much of the hero's camera move is undone by the bottom of the page.
 const WAY_BACK = 0.55;
-// The title leaves faster than the page and the lead just barely (useHeroScroll): the quiet patch
-// stretches with them.
-const TITLE_SPEED = 1.2;
-const LEAD_SPEED = 1.05;
 
 const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 
@@ -40,7 +33,7 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
 
 /**
  * Returns null when WebGL or the shader isn't available, or when WebGL would run in software:
- * on the CPU this takes seconds per frame and freezes the page. The hero then keeps its glow + grid.
+ * on the CPU this takes seconds per frame and freezes the page. The page then keeps its painted sky.
  */
 export function createAurora(canvas: HTMLCanvasElement): BackdropRenderer | null {
   let context: WebGLRenderingContext | null = null;
@@ -95,8 +88,6 @@ export function createAurora(canvas: HTMLCanvasElement): BackdropRenderer | null
   const uLevel = u("uLevel");
   const uFloor = u("uFloor");
   const uColors = [u("uLow"), u("uMid"), u("uHigh")];
-  const uBox = u("uBox");
-  const uFeather = u("uFeather");
 
   // The sky follows a spring of the scroll position, and scrolling fast stirs the curtains.
   const y = motionValue(window.scrollY);
@@ -118,7 +109,6 @@ export function createAurora(canvas: HTMLCanvasElement): BackdropRenderer | null
     MIN_DPR,
     Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((light ? MAX_PIXELS_LIGHT : MAX_PIXELS) / (start.w * start.h))),
   );
-  let placed: Frame | null = null;
   let end = 1500;
   // The curtains' own clock: it runs faster in the wind.
   let clock = 20;
@@ -135,16 +125,14 @@ export function createAurora(canvas: HTMLCanvasElement): BackdropRenderer | null
     }
     gl.viewport(0, 0, width, height);
     gl.uniform2f(uRes, width, height);
-    const experience = document.getElementById("experience");
-    if (experience) end = Math.max(1, pageOffset(experience).top - h * END_AT);
+    end = h * END_AT;
   };
   resize();
 
   return {
     draw(time, still) {
-      const { w, h } = box();
+      const { w } = box();
       const narrow = w < 768;
-      const scale = canvas.width / w;
       const scrolled = still ? 0 : clamp(sky.get() / end);
       // Most of the camera move happens early, and it eases into place.
       const k = Math.min(1, scrolled / 0.72);
@@ -176,24 +164,10 @@ export function createAurora(canvas: HTMLCanvasElement): BackdropRenderer | null
         const to = PALETTE.scrolled[i];
         gl.uniform3fv(uniform, PALETTE.top[i].map((from, c) => from + (to[c] - from) * move));
       });
-      if (placed) {
-        const { x, y: textY, w: textW, h: textH } = placed.text;
-        const down = still ? 0 : y.get();
-        const top = textY - textH / 2 - down * TITLE_SPEED;
-        const bottom = textY + textH / 2 - down * LEAD_SPEED;
-        const middle = h - (top + bottom) / 2;
-        gl.uniform4f(uBox, x * scale, middle * scale, (textW / 2) * scale, ((bottom - top) / 2) * scale);
-      } else {
-        gl.uniform4f(uBox, -1e5, -1e5, 0, 0); // no text yet: patch far off canvas
-      }
-      gl.uniform1f(uFeather, QUIET_FEATHER * scale);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     calm: () => window.scrollY >= end && sky.get() >= end,
     resize,
-    frame(frame) {
-      placed = frame;
-    },
     lowerResolution() {
       if (dpr <= MIN_DPR) return false;
       dpr = Math.max(MIN_DPR, dpr * 0.75);

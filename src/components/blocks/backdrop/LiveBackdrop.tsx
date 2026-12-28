@@ -1,15 +1,14 @@
 import React from "react";
-import { placeOnText } from "./place";
 import type { BackdropRenderer } from "./types";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
-// 8 s in, both backdrops are already spread out; reduced motion stays on that frame.
+// 8 s in, the backdrop is already spread out; reduced motion stays on that frame.
 const START_TIME = 8;
 
 /**
  * A live backdrop. It runs only while it is on screen, the tab is visible and motion is allowed;
  * otherwise it holds its last frame. `onReady(false)` means the renderer couldn't
- * start, so the hero keeps its glow + grid.
+ * start, so the page keeps its painted sky.
  */
 export function LiveBackdrop({
   create,
@@ -104,14 +103,9 @@ export function LiveBackdrop({
       }
     };
 
-    const layout = () => {
-      renderer.resize();
-      const f = placeOnText(canvas);
-      if (f) renderer.frame(f);
-    };
 
     // First frame now, so the fade-in never shows an empty canvas.
-    layout();
+    renderer.resize();
     draw();
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -132,18 +126,11 @@ export function LiveBackdrop({
     const ro =
       "ResizeObserver" in window
         ? new ResizeObserver(() => {
-            layout();
+            renderer.resize();
             if (!frame) draw();
           })
         : null;
     ro?.observe(canvas);
-    // Re-measure once the web fonts arrive: the title's width changes.
-    const relayout = () => {
-      if (disposed) return;
-      layout();
-      if (!frame) draw();
-    };
-    document.fonts?.ready.then(relayout);
 
     const onVisibility = () => {
       hidden = document.hidden;
@@ -173,7 +160,7 @@ export function LiveBackdrop({
       canvas.removeEventListener("webglcontextlost", onContextLost);
       renderer.dispose();
     };
-    // The renderer is chosen once per mount; a theme change mounts a different backdrop.
+    // The renderer is chosen once per mount.
   }, []);
 
   return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
