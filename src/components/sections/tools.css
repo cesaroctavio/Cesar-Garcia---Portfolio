@@ -4,7 +4,7 @@
 
 /* Without motion the orbs rest in rows. With it, orbs.ts places them. */
 .field { position: relative; display: flex; flex: 1; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; min-height: 420px; margin: 20px 0; }
-.motion .field { display: block; min-height: clamp(290px, 58svh, 760px); margin: 8px calc(var(--side) * -1) 12px; overflow: hidden; }
+.motion .field { display: block; min-height: clamp(250px, min(58svh, 100svh - 235px), 760px); margin: 8px calc(var(--side) * -1) 12px; overflow: hidden; }
 .orb {
   --d: 116px; display: grid; place-content: center; justify-items: center; gap: 0.35em; width: var(--d); height: var(--d); padding: 0 calc(var(--d) * 0.09); border-radius: 50%;
   background: radial-gradient(60% 42% at 38% 16%, #ffffff42, transparent 70%), radial-gradient(80% 60% at 62% 108%, color-mix(in srgb, var(--hue) 62%, transparent), transparent 72%), #121d24eb;

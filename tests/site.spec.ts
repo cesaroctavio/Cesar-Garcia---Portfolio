@@ -141,6 +141,36 @@ for (const viewport of [
   });
 }
 
+for (const [width, height, reducedMotion] of [
+  [844, 390, "no-preference"],
+  [667, 375, "no-preference"],
+  [360, 640, "reduce"],
+] as const) {
+  test(`the hero's words stay clear of the device at ${width}x${height}, motion ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width, height });
+    for (const lang of ["en", "es"]) {
+      await page.goto(`/?lang=${lang}`);
+      await page.waitForTimeout(2200); // the entrance
+      const [laptop, intro, cta] = await page.evaluate((device) =>
+        [device, ".intro", ".open-demo"].map((selector) => {
+          const { left, right, top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+          return { left, right, top, bottom };
+        }),
+        width > height ? ".laptop__deck" : ".laptop", // the keyboard is wider than the screen
+      );
+      expect(cta.bottom).toBeLessThanOrEqual(height);
+      if (width > height) {
+        expect(intro.right).toBeLessThan(laptop.left);
+        expect(cta.left).toBeGreaterThan(laptop.right);
+      } else {
+        expect(intro.top).toBeGreaterThan(laptop.bottom);
+        expect(cta.top).toBeGreaterThan(intro.bottom - 1);
+      }
+    }
+  });
+}
+
 test("contact offers the email, the CV, LinkedIn and GitHub with full-height targets", async ({ page }) => {
   await page.goto("/");
   const contact = page.locator(".contact");

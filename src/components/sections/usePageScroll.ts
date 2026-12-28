@@ -65,9 +65,9 @@ export function usePageScroll(motion: boolean) {
       const height = stage.offsetHeight;
       const narrow = width < NARROW;
       const wide = width / height > 1.75;
-      const scale = narrow ? clamp((height - 430) / height, 0.3, 0.42) : wide ? 0.46 : Math.min(0.5, NARROW / width);
+      const scale = narrow ? clamp((height - 444) / height, 0.3, 0.42) : wide ? 0.46 : Math.min(0.5, NARROW / width);
       const centre = narrow
-        ? Math.min(height * 0.515, height - 222 - (height * scale) / 2)
+        ? Math.min(height * 0.515, height - 236 - (height * scale) / 2)
         : height * (wide ? 0.62 : 0.575);
       // Never wider than 16:10. In a wide window the screen widens as it opens.
       box = { width, height, scale, centre, span: Math.min(1, (1.6 * height) / width) };

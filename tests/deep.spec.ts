@@ -166,16 +166,30 @@ test.describe("navigation", () => {
     // In a short window the sections are taller than the screen, so their headings scroll past it.
     await page.setViewportSize({ width: 1175, height: 505 });
     await page.goto("/");
-    const title = page.locator("#projects-title");
-    const seen = () => title.evaluate((el) => Number(getComputedStyle(el.parentElement!).opacity));
-    await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
+    const title = page.locator("#qa-title");
+    const seen = () => title.evaluate((el) => Number(getComputedStyle(el).opacity));
+    await page.evaluate(() => document.getElementById("qa")!.scrollIntoView({ behavior: "instant" }));
     await expect.poll(seen).toBe(1);
     await page.evaluate(() => {
-      const box = document.getElementById("projects-title")!.getBoundingClientRect();
+      const box = document.getElementById("qa-title")!.getBoundingClientRect();
       window.scrollBy({ top: box.top - 20, behavior: "instant" });
     });
     await expect.poll(seen).toBe(0);
   });
+
+  for (const height of [505, 600, 720]) {
+    test(`the three projects fit a 1175x${height} window`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "phones stack the projects");
+      await page.setViewportSize({ width: 1175, height });
+      await page.goto("/?lang=es");
+      await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
+      for (const name of ["Barber System", "Zaris", "Pet Grooming"])
+        await expect(page.locator(".mosaic h3", { hasText: name })).toBeInViewport({ ratio: 1 });
+      // Once the cards have risen into place.
+      const lowest = () => page.locator(".mosaic a").evaluateAll((els) => Math.max(...els.map((el) => el.getBoundingClientRect().bottom)));
+      await expect.poll(lowest).toBeLessThanOrEqual(height);
+    });
+  }
 
   test("mobile menu links close the sheet and reach their section", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the menu sheet only exists on small screens");
@@ -338,16 +352,25 @@ test.describe("projects", () => {
     });
   }
 
-  test("what a project solved opens with the mouse, and is always there on touch", async ({ page, isMobile }) => {
-    await page.goto("/");
-    await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
-    const solved = page.locator(".mosaic__solved").first();
-    const height = () => solved.evaluate((el) => el.getBoundingClientRect().height);
-    if (!isMobile) {
-      expect(await height()).toBeLessThan(2);
-      await page.locator(".mosaic a").first().hover();
+  test("what a project solved is in sight without touching the card", async ({ page, isMobile }) => {
+    const sizes = isMobile ? [[360, 640]] : [[1175, 505], [1280, 600], [1280, 720], [1440, 900], [900, 800]];
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      for (const lang of ["en", "es"]) {
+        await page.goto(`/?lang=${lang}`);
+        await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
+        await expect(page.locator(".mosaic__solved")).toHaveCount(3);
+        const cut = await page.locator(".mosaic .plate").evaluateAll((plates) =>
+          plates.filter((plate) => {
+            const card = plate.getBoundingClientRect();
+            const title = plate.querySelector("h3")!.getBoundingClientRect();
+            const solved = plate.querySelector(".mosaic__solved p")!.getBoundingClientRect();
+            return solved.height < 15 || title.top < card.top || solved.bottom > card.bottom;
+          }).map((plate) => plate.querySelector("h3")!.textContent),
+        );
+        expect(cut, `${width}x${height} ${lang}`).toEqual([]);
+      }
     }
-    await expect.poll(height).toBeGreaterThan(20);
   });
 });
 
@@ -399,6 +422,20 @@ test.describe("tools", () => {
     await page.waitForTimeout(800);
     await pickJira();
     await page.keyboard.press("Escape");
+    await expect(lit(page)).toHaveCount(0);
+  });
+
+  test("an orb thrown away and brought back doesn't pick its area", async ({ page, isMobile }) => {
+    test.skip(isMobile, "dragged with a mouse");
+    await openTools(page);
+    const box = (await page.locator(".orb", { hasText: "Jira" }).boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 150, y - 60, { steps: 5 });
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.locator(".orb[data-held]")).toHaveCount(0);
     await expect(lit(page)).toHaveCount(0);
   });
 

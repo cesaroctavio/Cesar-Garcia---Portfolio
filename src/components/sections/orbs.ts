@@ -38,7 +38,8 @@ export function createOrbs(field: HTMLElement, onPick: (area: number) => void) {
   });
   const cleanup = new AbortController();
   const { signal } = cleanup;
-  const pointer = { x: 0, y: 0, hovering: false, downX: 0, downY: 0 };
+  // `dragged`: the furthest the pointer got from where it pressed, so a throw that comes back isn't a click.
+  const pointer = { x: 0, y: 0, hovering: false, downX: 0, downY: 0, dragged: 0 };
   let width = 0;
   let height = 0;
   let picked = -1;
@@ -192,6 +193,7 @@ export function createOrbs(field: HTMLElement, onPick: (area: number) => void) {
     const box = field.getBoundingClientRect();
     pointer.x = event.clientX - box.left;
     pointer.y = event.clientY - box.top;
+    pointer.dragged = Math.max(pointer.dragged, Math.hypot(event.clientX - pointer.downX, event.clientY - pointer.downY));
   };
 
   field.addEventListener(
@@ -211,6 +213,7 @@ export function createOrbs(field: HTMLElement, onPick: (area: number) => void) {
         track(event);
         pointer.downX = event.clientX;
         pointer.downY = event.clientY;
+        pointer.dragged = 0;
         held = orb;
         orb.el.toggleAttribute("data-held", true);
         orb.el.setPointerCapture(event.pointerId);
@@ -221,8 +224,8 @@ export function createOrbs(field: HTMLElement, onPick: (area: number) => void) {
       if (held !== orb) return;
       held = null;
       orb.el.removeAttribute("data-held");
-      const moved = Math.hypot(event.clientX - pointer.downX, event.clientY - pointer.downY);
-      if (event.type === "pointerup" && moved < 6) onPick(orb.area);
+      track(event);
+      if (event.type === "pointerup" && pointer.dragged < 6) onPick(orb.area);
     };
     orb.el.addEventListener("pointerup", drop, { signal });
     orb.el.addEventListener("pointercancel", drop, { signal });

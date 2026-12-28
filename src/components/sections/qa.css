@@ -16,3 +16,9 @@
   .qa__grid { grid-template-columns: minmax(0, 1fr); }
   .pile { height: 350px; }
 }
+
+/* Short windows: the pile fills what the title leaves, beside the first facts instead of below them. */
+@media (min-width: 860px) and (max-height: 639px) {
+  .qa__grid { align-items: start; }
+  .pile { height: calc(100svh - 210px); min-height: 240px; }
+}

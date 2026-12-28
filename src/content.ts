@@ -42,7 +42,7 @@ const en = {
     sections: { projects: "Projects", qa: "QA", tools: "Tools", how: "How I work", contact: "Contact" },
   },
   hero: {
-    lines: ["I test software.", "I build it too."],
+    promise: "I solve real problems with software.",
     role: "Senior QA Engineer who also builds products.",
     cta: "See it running",
     demoNote: "Checkpoint is a made-up app. The 55 specs and 17 storefronts are real.",
@@ -133,7 +133,7 @@ const es: Text = {
     sections: { projects: "Proyectos", qa: "QA", tools: "Herramientas", how: "Cómo trabajo", contact: "Contacto" },
   },
   hero: {
-    lines: ["Pruebo software.", "También lo construyo."],
+    promise: "Resuelvo problemas reales con software.",
     role: "Senior QA Engineer que además crea productos.",
     cta: "Verla en acción",
     demoNote: "Checkpoint es una app inventada. Las 55 pruebas y las 17 tiendas son reales.",
@@ -153,9 +153,9 @@ const es: Text = {
         shot: "Inicio de Zaris, con un espacio para escribir la primera tarea",
       },
       grooming: {
-        what: "Reservas para una estética canina de una persona.",
+        what: "Reservas para una estética de mascotas de una persona.",
         solved: "Lo que resolvió: los cupos no se pasan y el día completo se lleva desde un panel privado.",
-        shot: "Inicio de la estética canina, con un botón para reservar",
+        shot: "Inicio de la estética de mascotas, con un botón para reservar",
       },
     },
   },

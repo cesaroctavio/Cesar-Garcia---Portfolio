@@ -41,12 +41,7 @@ export function Desk({ demoCovered, onOpen }: { demoCovered: boolean; onOpen: (e
             <div className="laptop__lip" />
           </div>
           <p className="intro">
-            <strong>
-              {hero.lines.map((line) => (
-                <span key={line}>{line} </span>
-              ))}
-            </strong>
-            {hero.role}
+            <strong>{hero.promise}</strong> {hero.role}
           </p>
           <a className="btn open-demo" href="#demo" onClick={onOpen}>
             {hero.cta}

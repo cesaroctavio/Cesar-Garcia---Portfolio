@@ -67,7 +67,7 @@ Sizes follow the window's height as well as its width (`svh`), because a laptop 
 - **Navbar**: always visible, marks the section on screen with a pill that slides. Under 860px it is the name, the language and a menu button that opens a full-window menu. Section headings fade before they reach it.
 - **Laptop**: never wider than 16:10. Under 860px it is a phone. On the closed laptop the demo is only a picture; it can be used once it is open.
 - **Checkpoint demo**: a made-up QA app, and its caption says so. Numbers about Cesar's work (55 specs, 17 storefronts) are real. It is laid out at 1100x620 and scaled; see `demo.css` for its own sizes. It pauses with its button, while the keyboard is on it, off screen and once a sheet covers it.
-- **Projects**: a mosaic inside the page, Barber System large beside Zaris and Pet Grooming. With a mouse the picture moves and what the project solved opens; on touch that text is always open. Shots are real captures, 1440x900.
+- **Projects**: a mosaic inside the page, Barber System large beside Zaris and Pet Grooming. What each project solved is always in sight. With a mouse the picture moves. Shots are real captures, 1440x900.
 - **QA**: seventeen storefront cards gather into one suite.
 - **Tools**: orbs with weight that bump, step aside and can be thrown. An area lights up its tools; a click outside or Escape lets go.
 - **How I work**: three steps, each with a small line drawing.

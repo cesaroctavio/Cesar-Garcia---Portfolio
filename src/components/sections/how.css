@@ -12,3 +12,11 @@ circle.figure__hot { fill: var(--color-ice); stroke: none; }
   .how__row { grid-template-columns: minmax(0, 1fr); }
   .how li .plate { min-height: 0 !important; }
 }
+
+/* Short windows: even cards with smaller drawings, so their text is on screen. */
+@media (min-width: 860px) and (max-height: 639px) {
+  .how__row { align-items: stretch; margin-top: 24px; }
+  .how li .plate { min-height: 0 !important; padding: 22px 24px; gap: 8px; }
+  .how h3 { font-size: 1.5rem; }
+  .figure { width: 150px; padding-bottom: 8px; }
+}
