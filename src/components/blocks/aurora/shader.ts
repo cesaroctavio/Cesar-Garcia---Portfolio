@@ -26,11 +26,9 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uTime, uPitch, uTravel, uWind, uIntro, uGain;
 uniform float uLevel;    // how lit the whole sky is
-uniform float uFloor;    // 0: the bottom edge fades to Lab Night, 1: lit all the way down
+uniform float uFloor;    // 0: the bottom edge fades to the page colour, 1: lit all the way down
 uniform vec3 uLow, uMid, uHigh;
-uniform vec4 uBox;       // text centre and half size, device px from the bottom left
-uniform float uFeather;
-const vec3 PAPER = vec3(.047, .043, .071); // Lab Night
+const vec3 PAPER = vec3(.031, .055, .071); // --color-paper
 const float N = 52.;      // layers of air
 const float HT = 2.5;    // height of the curtains
 
@@ -100,11 +98,6 @@ void main(){
   float dark = max(1.-2.*max(col.r, max(col.g, col.b)), 0.); // only where no curtain is
   col += mist*dark;
 
-  // Quiet patch behind the title and lead.
-  vec2 q = (gl_FragCoord.xy-uBox.xy)/(uBox.zw*vec2(1.12,1.15)+uFeather);
-  q *= q; // a squarish oval: a plain one leaves the ends of the lead's lines uncovered
-  float quiet = 1.-smoothstep(.25, 1.15, sqrt(length(q)));
-  col = mix(col, PAPER+(col-PAPER)*.2, quiet);
   // Dimming takes more from the brightest light: the text needs that, the faint curtains don't.
   float peak = 1.+(1.-uLevel)*2.8*dot(max(col-PAPER, 0.), vec3(.21,.72,.07));
   col = mix(PAPER, col, uLevel/peak*mix(smoothstep(0., .3, gl_FragCoord.y/uRes.y), 1., uFloor));

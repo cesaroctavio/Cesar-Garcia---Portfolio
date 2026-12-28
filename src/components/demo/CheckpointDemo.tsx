@@ -62,11 +62,11 @@ function useSceneClock(key: number, duration: number, playing: boolean, onEnd: (
 }
 
 // A made-up QA app that plays a failing check through trace, AI triage, a ticket and the board.
-export function CheckpointDemo() {
+// `covered`: the page scrolled something over it, which the observer below can't tell, so it holds.
+export function CheckpointDemo({ note, covered = false }: { note: string; covered?: boolean }) {
   // `picked`: the visitor chose this scene, so it plays once and holds its last frame (`ended`).
   const [{ index, run, picked, ended }, setScene] = React.useState({ index: 0, run: 0, picked: false, ended: false });
   const [userPaused, setUserPaused] = React.useState(false);
-  const [hovered, setHovered] = React.useState(false);
   const [keyboardHeld, setKeyboardHeld] = React.useState(false);
   const [visible, setVisible] = React.useState(false);
   const [pageHidden, setPageHidden] = React.useState(false);
@@ -78,7 +78,7 @@ export function CheckpointDemo() {
   const tabRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
 
   const scene = SCENES[index];
-  const playing = booted && visible && !hovered && !keyboardHeld && !userPaused && !ended && !pageHidden && !reduced;
+  const playing = booted && visible && !covered && !keyboardHeld && !userPaused && !ended && !pageHidden && !reduced;
   const next = () =>
     setScene((s) => ({ index: (s.index + 1) % SCENES.length, run: s.run + 1, picked: false, ended: false }));
   const onSceneEnd = () => (picked ? setScene((s) => ({ ...s, ended: true })) : next());
@@ -104,7 +104,7 @@ export function CheckpointDemo() {
       setVisible(true);
       return;
     }
-    // Boot as soon as any of it shows, so the hero never has a blank gap; play from 30% in view.
+    // Boot as soon as any of it shows, so the laptop never shows a blank screen; play from 30% in view.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) setBooted(true);
@@ -208,8 +208,6 @@ export function CheckpointDemo() {
           ref={viewportRef}
           className="cp-viewport"
           data-booted={booted || undefined}
-          onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
-          onPointerLeave={() => setHovered(false)}
         >
           <div
             ref={stageRef}
@@ -229,9 +227,7 @@ export function CheckpointDemo() {
         </div>
       </div>
 
-      <figcaption className="cp-note">
-        Checkpoint is a made-up app. The 55 specs and 17 storefronts are real.
-      </figcaption>
+      <figcaption className="cp-note">{note}</figcaption>
     </figure>
   );
 }

@@ -1,0 +1,35 @@
+.nav { position: fixed; z-index: 50; top: 14px; left: var(--side); right: var(--side); justify-content: space-between; }
+.nav__name { flex: 1 0 auto; padding-left: 16px; line-height: 44px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+.nav nav { position: relative; }
+.nav__links { display: flex; }
+.nav__links a { position: relative; display: block; padding: 0 17px; border-radius: var(--radius-pill); font-size: var(--text-ui); font-weight: 500; line-height: 44px; color: #c5d1d3; text-decoration: none; white-space: nowrap; transition: color 300ms; }
+.nav__links a:is(:hover, [aria-current]) { color: #fff; }
+.nav__spot { position: absolute; top: 0; left: 0; height: 44px; border-radius: var(--radius-pill); background: #ffffff1f; opacity: 0; transition: transform 600ms var(--ease-swift), width 600ms var(--ease-swift), opacity 400ms; }
+.nav__end { display: flex; flex: 1; justify-content: flex-end; gap: 4px; }
+.nav__langs { display: flex; }
+.nav__langs button { min-width: 44px; height: 44px; border-radius: var(--radius-pill); font-size: var(--text-ui); font-weight: 500; color: var(--color-soft); transition: background-color 400ms var(--ease-swift), color 400ms; }
+.nav__langs button:is(:hover, [aria-pressed="true"]) { color: var(--color-ink); }
+.nav__langs [aria-pressed="true"] { background: var(--color-lift); }
+.nav__burger { position: relative; display: none; width: 52px; height: 44px; border-radius: var(--radius-pill); background: var(--color-ink); }
+.nav__burger span { position: absolute; top: 18px; left: 17px; width: 18px; height: 2px; border-radius: 2px; background: var(--color-paper); transition: transform 600ms var(--ease-swift); }
+.nav__burger span + span { top: 25px; }
+[data-open] .nav__burger span { transform: translateY(3.5px) rotate(45deg); }
+[data-open] .nav__burger span + span { transform: translateY(-3.5px) rotate(-45deg); }
+
+.menu { position: fixed; inset: 0; z-index: 40; display: none; align-content: safe center; padding: 90px var(--side) 40px; overflow-y: auto; background: #080e12eb; -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); opacity: 0; visibility: hidden; transition: opacity 500ms var(--ease-swift), visibility 500ms; }
+/* Visible at once, or a quick Tab would find no links in it and leave the page. */
+[data-open] .menu { opacity: 1; visibility: visible; transition-duration: 500ms, 0s; }
+.menu li { opacity: 0; transform: translateY(48px); transition: transform 800ms var(--ease-swift), opacity 800ms var(--ease-swift); }
+[data-open] .menu li { opacity: 1; transform: none; transition-delay: calc(80ms + var(--i) * 50ms); }
+.menu a { display: inline-block; padding: 3px 0; font-size: clamp(2.4rem, 7vw, 5.75rem); font-weight: 500; letter-spacing: -0.038em; line-height: 1.14; text-decoration: none; }
+.menu a[aria-current] { color: var(--color-ice); }
+
+@media (max-width: 859px) {
+  .nav { top: 10px; }
+  .nav nav { display: none; }
+  .nav__burger { display: block; }
+  .menu { display: grid; }
+  /* Very narrow, or large text: the name gives way before the controls do. */
+  .nav__name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .nav__end { flex: none; }
+}

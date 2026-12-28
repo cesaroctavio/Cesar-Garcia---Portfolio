@@ -43,7 +43,7 @@ export function Cursor({ t, path, carry }: { t: number; path: CursorStep[]; carr
     if (!cursor || !frame || !step) return;
     const target = frame.querySelector<HTMLElement>(`[data-cursor="${step.target}"]`);
     if (!target) return;
-    // Layout offsets, not rects: the hero tilts the whole demo in 3D, which skews a rect.
+    // Layout offsets, not rects: the laptop scales the whole demo while it opens, which skews a rect.
     let x = target.offsetWidth * 0.55;
     let y = target.offsetHeight * 0.6;
     for (let el: HTMLElement | null = target; el && el !== frame; el = el.offsetParent as HTMLElement | null) {
