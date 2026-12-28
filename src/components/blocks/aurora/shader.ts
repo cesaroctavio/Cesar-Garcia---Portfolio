@@ -65,7 +65,7 @@ void main(){
     float ds = HT/N/rd.y;
     // Jitter each ray's layers and widen the sheets to their spacing, or the layers show as bands.
     float jit = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))-.5;
-    float spread = .62*HT/N*(abs(rd.z)+.85*abs(rd.x))/rd.y;
+    float spread = .95*HT/N*(abs(rd.z)+.85*abs(rd.x))/rd.y;
     for(float i=0.;i<N;i+=1.){
       float a=(i+.5+jit*.9)/N, t=(1.+a*HT)/rd.y;
       float x=rd.x*t, z=rd.z*t+uTravel, T=uTime;
@@ -82,7 +82,11 @@ void main(){
         float d = (qz-c)/we;
         float s = exp(-d*d)*w/we;
         if(s<.002) continue;
-        float ray = .30+.70*noise(qx*6.5+ph*31.+T*.35)*(.45+.9*noise(qx*19.-T*.6+ph*9.));
+        // Where one layer jumps past whole streaks they show as a woven pattern, so fade them out there.
+        // The jump is how far qx moves from one layer to the next: the ray's own slant plus the sheet's wave.
+        float gap = HT/N/rd.y*abs(rd.x+(.42+.1*k)*1.25*cos(z*1.25+ph+T*.13)*rd.z);
+        float soft = smoothstep(.4, 1.3, gap*6.5), softer = smoothstep(.3, 1., gap*19.);
+        float ray = .30+.70*mix(noise(qx*6.5+ph*31.+T*.35), .5, soft)*(.45+.9*mix(noise(qx*19.-T*.6+ph*9.), .5, softer));
         float patchy = .22+.78*smoothstep(.22, .72, noise(qx*.42+ph*13.+T*.045));
         float top = mix(.30, 1.05, noise(qx*2.1+ph*5.-T*.12))*max(uIntro,.02);
         float open = smoothstep(0., 1.2, uIntro*9.-abs(qx)-k*.8); // the entrance, from the centre out

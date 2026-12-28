@@ -121,16 +121,16 @@ export const projects = [
     href: "https://pet-grooming-system-sigma.vercel.app",
     name: "Pet Grooming System",
     shot: "/projects/pet-grooming-system.webp",
-    body: "Online booking and a private admin for a one-person grooming salon, which I built end to end with Next.js, Postgres and Clerk. Playwright specs cover booking, slot limits, the groomer's daily flow and access control, and every finding from my own QA review was fixed.",
-    cta: "Open live demo",
+    body: "Online booking and a private admin for a one-person grooming salon, which I built end to end with Next.js, Postgres and Clerk. Playwright specs cover booking, slot limits, the groomer's daily flow and access control, and every finding from my own QA review was fixed. The code and the admin are private.",
+    cta: "Open Patitas Spa (in Spanish)",
   },
   {
     label: "Built and tested",
     href: "https://barber-system-ashy.vercel.app",
     name: "Barber System",
     shot: "/projects/barber-system.webp",
-    body: "Online booking and a private admin for a multi-barber shop with per-chair schedules, client profiles and payments, built end to end with Next.js, Postgres and Clerk. Vitest and Playwright specs cover overlap prevention, booking, checkout, security headers and access control.",
-    cta: "Open live demo",
+    body: "Online booking and a private admin for a multi-barber shop with per-chair schedules, client profiles and payments, built end to end with Next.js, Postgres and Clerk. Vitest and Playwright specs cover overlap prevention, booking, checkout, security headers and access control. The code and the admin are private.",
+    cta: "Open BlackSheep Barber (in Spanish)",
   },
 ];
 

@@ -63,7 +63,8 @@ function useSceneClock(key: number, duration: number, playing: boolean, onEnd: (
 
 // A made-up QA app that plays a failing check through trace, AI triage, a ticket and the board.
 export function CheckpointDemo() {
-  const [{ index, run }, setScene] = React.useState({ index: 0, run: 0 });
+  // `picked`: the visitor chose this scene, so it plays once and holds its last frame (`ended`).
+  const [{ index, run, picked, ended }, setScene] = React.useState({ index: 0, run: 0, picked: false, ended: false });
   const [userPaused, setUserPaused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const [keyboardHeld, setKeyboardHeld] = React.useState(false);
@@ -77,12 +78,11 @@ export function CheckpointDemo() {
   const tabRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
 
   const scene = SCENES[index];
-  const playing = booted && visible && !hovered && !keyboardHeld && !userPaused && !pageHidden && !reduced;
-  const next = React.useCallback(
-    () => setScene((s) => ({ index: (s.index + 1) % SCENES.length, run: s.run + 1 })),
-    [],
-  );
-  const clockT = useSceneClock(run, scene.duration, playing, next);
+  const playing = booted && visible && !hovered && !keyboardHeld && !userPaused && !ended && !pageHidden && !reduced;
+  const next = () =>
+    setScene((s) => ({ index: (s.index + 1) % SCENES.length, run: s.run + 1, picked: false, ended: false }));
+  const onSceneEnd = () => (picked ? setScene((s) => ({ ...s, ended: true })) : next());
+  const clockT = useSceneClock(run, scene.duration, playing, onSceneEnd);
   const t = reduced ? scene.still : clockT;
 
   // Lay the window out at its design width, then scale it to fit.
@@ -123,7 +123,7 @@ export function CheckpointDemo() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  const select = (i: number) => setScene((s) => ({ index: i, run: s.run + 1 }));
+  const select = (i: number) => setScene((s) => ({ index: i, run: s.run + 1, picked: true, ended: false }));
 
   const onTabKey = (e: React.KeyboardEvent) => {
     const last = SCENES.length - 1;
@@ -139,6 +139,7 @@ export function CheckpointDemo() {
     tabRefs.current[moves[e.key]]?.focus();
   };
 
+  const stopped = userPaused || ended;
   const Scene = scene.Scene;
 
   return (
@@ -187,13 +188,16 @@ export function CheckpointDemo() {
             type="button"
             className="cp-pause"
             onClick={() => {
-              setUserPaused(!userPaused);
+              setUserPaused(!stopped);
               // Pressing Play is an explicit request: it wins over the keyboard hold.
-              if (userPaused) setKeyboardHeld(false);
+              if (stopped) setKeyboardHeld(false);
+              // It also brings back the autoplay after a chosen scene, from the next one if that has ended.
+              if (ended) next();
+              else if (stopped) setScene((s) => ({ ...s, picked: false }));
             }}
-            aria-label={userPaused ? "Play demo" : "Pause demo"}
+            aria-label={stopped ? "Play demo" : "Pause demo"}
           >
-            {userPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+            {stopped ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
           </button>
         )}
       </div>

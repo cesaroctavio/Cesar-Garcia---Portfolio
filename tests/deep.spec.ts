@@ -394,7 +394,7 @@ test.describe("Checkpoint demo", () => {
     await expect(selectedTab(page)).toHaveText("AI assistant", { timeout: 12_000 });
   });
 
-  test("keyboard focus holds the autoplay, a mouse click does not", async ({ page, browserName, isMobile }) => {
+  test("keyboard focus holds the autoplay, and a clicked scene stays until Play", async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== "chromium" || isMobile, "keyboard behaviour, checked once on desktop Chromium");
     // A fake clock: scenes last about 7 s and runFor() plays them out at once.
     await page.clock.install();
@@ -428,11 +428,19 @@ test.describe("Checkpoint demo", () => {
     await letRun(page);
     await expect(selectedTab(page)).toHaveText("Ticket");
 
-    // A mouse click selects a tab without leaving the demo silently stuck.
+    // A clicked scene plays once and stays on its last frame, and Play carries on from there.
     await tab("Runs").click();
     await page.mouse.move(0, 0);
+    await expect(page.getByRole("button", { name: "Pause demo" })).toBeVisible();
     await letRun(page);
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("Runs");
+    await expect(page.locator(".cp-count")).toContainText("54 / 55 passed");
+    await page.getByRole("button", { name: "Play demo" }).click();
+    await page.mouse.move(0, 0);
     await expect(selectedTab(page)).toHaveText("Trace");
+    await letRun(page);
+    await expect(selectedTab(page)).toHaveText("AI assistant");
   });
 
   test("leaving with the keyboard does not override the pause button", async ({ page, browserName, isMobile }) => {
