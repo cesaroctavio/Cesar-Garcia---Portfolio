@@ -84,7 +84,7 @@ export function usePageScroll(motion: boolean) {
 
       // The demo takes all the room under the navbar. It is laid out at up to 1100px and zoomed past that.
       const ratio = width > 960 ? 1100 / 620 : width > 640 ? 760 / 560 : 360 / 544; // --cp-ratio in demo.css
-      const room = height - (narrow ? 208 : height < 640 ? 164 : 210); // navbar, tabs and note
+      const room = height - (narrow ? (note.offsetHeight ? 208 : 156) : height < 640 ? 164 : 210); // navbar, tabs and note, when it shows
       const zoom = narrow ? 1 : clamp(Math.min((height - 112) / 724, (width - 96) / 1100), 1, 1.5);
       const demoWidth = zoom > 1 ? 1100 : Math.min(width - (narrow ? 24 : 96), room * ratio);
       demo.style.width = `${demoWidth}px`;

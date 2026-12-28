@@ -32,6 +32,8 @@ async function openDemo(page: Page) {
     window.scrollTo({ top: share, behavior: "instant" });
   });
   await expect(page.locator(".cp-viewport")).toBeInViewport({ ratio: 0.5 });
+  // The laptop glides open after the scroll; a click before it is done lands on the laptop.
+  await expect(page.locator(".show")).toHaveCSS("transform", "none");
 }
 
 test.describe("health on every device", () => {
@@ -202,10 +204,10 @@ test.describe("navigation", () => {
     await expect.poll(seen).toBe(0);
   });
 
-  for (const height of [505, 600, 720]) {
-    test(`the three projects fit a 1175x${height} window`, async ({ page, isMobile }) => {
+  for (const [width, height] of [[860, 505], [1175, 505], [1175, 600], [1175, 720]]) {
+    test(`the three projects fit a ${width}x${height} window`, async ({ page, isMobile }) => {
       test.skip(isMobile, "phones stack the projects");
-      await page.setViewportSize({ width: 1175, height });
+      await page.setViewportSize({ width, height });
       await page.goto("/?lang=es");
       await page.evaluate(() => document.getElementById("projects")!.scrollIntoView({ behavior: "instant" }));
       for (const name of ["Barber System", "Zaris", "Pet Grooming"])
@@ -396,7 +398,7 @@ test.describe("projects", () => {
   });
 
   test("what a project solved is in sight without touching the card", async ({ page, isMobile }) => {
-    const sizes = isMobile ? [[360, 640]] : [[1175, 505], [1280, 720], [1280, 900], [1440, 800], [1440, 900], [860, 900], [1024, 900]];
+    const sizes = isMobile ? [[360, 640]] : [[860, 505], [900, 505], [940, 505], [1175, 505], [1280, 720], [1280, 900], [1440, 800], [1440, 900], [860, 720], [860, 900], [1024, 900]];
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       for (const lang of ["en", "es"]) {
