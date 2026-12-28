@@ -171,6 +171,45 @@ for (const [width, height, reducedMotion] of [
   });
 }
 
+for (const [width, height] of [[320, 568], [360, 640]]) {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the whole name is in sight at ${width}x${height}, motion ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width, height });
+      for (const lang of ["en", "es"]) {
+        await page.goto(`/?lang=${lang}`);
+        await page.waitForTimeout(2200); // the entrance
+        const { name, nav, device, intro, cta } = await page.evaluate(() => {
+          const box = (selector: string) => {
+            const { left, right, top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+            return { left, right, top, bottom };
+          };
+          const words = [...document.querySelectorAll(".name__word")].map((el) => el.getBoundingClientRect());
+          const lid = document.querySelector(".laptop__lid")!;
+          return {
+            name: {
+              left: Math.min(...words.map((w) => w.left)),
+              right: Math.max(...words.map((w) => w.right)),
+              top: Math.min(...words.map((w) => w.top)),
+              bottom: Math.max(...words.map((w) => w.bottom)),
+            },
+            nav: box(".nav"),
+            // The frame around the screen sticks out above the lid.
+            device: lid.getBoundingClientRect().top + parseFloat(getComputedStyle(lid, "::before").top),
+            intro: box(".intro"),
+            cta: box(".open-demo"),
+          };
+        });
+        expect(name.top, lang).toBeGreaterThanOrEqual(nav.bottom);
+        expect(name.bottom, lang).toBeLessThanOrEqual(device);
+        // Inside the same side margins as the words below.
+        expect(name.left, lang).toBeGreaterThanOrEqual(intro.left);
+        expect(name.right, lang).toBeLessThanOrEqual(cta.right);
+      }
+    });
+  }
+}
+
 test("contact offers the email, the CV, LinkedIn and GitHub with full-height targets", async ({ page }) => {
   await page.goto("/");
   const contact = page.locator(".contact");

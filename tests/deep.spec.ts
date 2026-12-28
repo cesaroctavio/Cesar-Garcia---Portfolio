@@ -261,6 +261,8 @@ test.describe("navigation", () => {
       for (let i = 0; i < main; i++) {
         await page.keyboard.press(key);
         await page.waitForTimeout(120);
+        // Focus inside the demo scrolls to it, and the laptop takes a moment to glide open.
+        if (await page.evaluate(() => !!document.activeElement!.closest(".show"))) await expect(page.locator(".show")).toHaveCSS("transform", "none");
         const hidden = await page.evaluate(() => {
           const el = document.activeElement as HTMLElement;
           if (!el.closest("main") || el.id === "main-content") return "";
