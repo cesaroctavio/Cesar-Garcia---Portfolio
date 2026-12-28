@@ -15,10 +15,13 @@ const NARROW = 860;
 /** The laptop is open this many screens down, and the demo stays until the first sheet covers it. */
 const OPEN_AT = 1.1;
 const DEMO_AT = 1.45;
+/** How fast the laptop catches up with the scroll, in ms. It irons out the steps of a mouse wheel. */
+const FOLLOW = 70;
 
 /**
- * Drives what follows the scroll: the laptop that opens until the demo fills the window, and the
- * sheets that slide over each other. Reads and writes the DOM directly, once per frame.
+ * Drives what follows the scroll: the laptop that opens until the demo fills the window, and the headings
+ * that fade under the navbar. The sheets slide by themselves, in CSS. Per frame it writes only transform,
+ * opacity and one clip, and reads the layout before it writes.
  */
 export function usePageScroll(motion: boolean) {
   const [demoCovered, setDemoCovered] = useState(false);
@@ -31,7 +34,7 @@ export function usePageScroll(motion: boolean) {
       const arrive = () => demo.focus({ preventScroll: true });
       if ("onscrollend" in window) addEventListener("scrollend", arrive, { once: true });
       else setTimeout(arrive, 1000);
-      scrollTo({ top: innerHeight * DEMO_AT, behavior: "smooth" });
+      scrollTo({ top: document.querySelector<HTMLElement>(".stage")!.offsetHeight * DEMO_AT, behavior: "smooth" });
     },
     [motion],
   );
@@ -58,7 +61,10 @@ export function usePageScroll(motion: boolean) {
     const touched = [stage, name, laptop, screen, intro, cta, show, wall, demo, note, ...sheets, ...heads];
 
     // The stage's size, the closed laptop's scale and centre, and how much of the window's width it spans.
-    let box = { width: 0, height: 0, scale: 0.5, centre: 0, span: 1 };
+    // Its height is 100svh, which holds still while a phone's address bar hides. innerHeight doesn't.
+    let box = { width: 0, height: 1, scale: 0.5, centre: 0, span: 1 };
+    // How open the laptop is drawn, following the scroll. Null until the first frame, which doesn't animate.
+    let drawn: number | null = null;
 
     const measure = () => {
       const width = stage.offsetWidth;
@@ -86,22 +92,22 @@ export function usePageScroll(motion: boolean) {
       demo.style.top = narrow ? `${76 + Math.max(0, (room - demoWidth / ratio) / 2)}px` : "";
 
       // A sheet taller than the window sticks by its bottom edge, so all of it can be read.
-      for (const sheet of sheets) sheet.style.top = `${Math.min(0, innerHeight - sheet.offsetHeight)}px`;
+      for (const sheet of sheets) sheet.style.top = `${Math.min(0, height - sheet.offsetHeight)}px`;
+      drawn = null;
       draw();
     };
 
-    const drawDesk = () => {
-      const open = smooth(scrollY / innerHeight / OPEN_AT);
+    const drawDesk = (at: number) => {
+      const open = smooth(at);
       const scale = box.scale ** (1 - open);
       const drop = box.centre - box.height / 2;
-      if (box.span < 1) {
-        laptop.style.setProperty("--w", `${box.width * mix(box.span, 1, smooth(open * 1.25)) * box.scale}px`);
-      }
-      laptop.style.transform = open ? `translateY(${-drop * open}px) scale(${scale / box.scale})` : "";
+      const widen = mix(box.span, 1, smooth(open * 1.25)) / box.span;
+      const grow = scale / box.scale;
+      laptop.style.transform = open ? `translateY(${-drop * open}px) scale(${grow * widen}, ${grow})` : "";
       laptop.style.visibility = open > 0.99 ? "hidden" : "";
       screen.style.opacity = String(1 - smooth((open - 0.4) / 0.4));
 
-      const side = (1 - mix(box.span, 1, smooth(open * 1.25))) * 50;
+      const side = (1 - box.span * widen) * 50;
       const corner = (1 - open) * (box.width < NARROW ? 50 : 10);
       show.style.transform = open < 1 ? `translateY(${drop * (1 - open)}px) scale(${scale})` : "none";
       show.style.clipPath = open < 1 ? `inset(0 ${side}% round ${corner}px)` : "";
@@ -119,27 +125,40 @@ export function usePageScroll(motion: boolean) {
       }
     };
 
-    // What a sheet covers is cut away, so its glass shows the sky and never the text underneath.
-    const cut = (layer: HTMLElement, next: HTMLElement) => {
-      const { top, width } = layer.getBoundingClientRect();
-      const cover = next.getBoundingClientRect().top;
-      const r = parseFloat(getComputedStyle(next).borderTopLeftRadius);
-      if (cover >= innerHeight) {
-        layer.style.clipPath = "";
-      } else if (cover <= -r) {
-        layer.style.clipPath = "inset(0 0 100%)";
-      } else {
-        const y = cover - top;
-        layer.style.clipPath = `path("M0 -200H${width}V${y + r}A${r} ${r} 0 0 0 ${width - r} ${y}H${r}A${r} ${r} 0 0 0 0 ${y + r}Z")`;
-      }
+    const seen = new Map<HTMLElement, number>();
+    const draw = (now = performance.now()) => {
+      // Every read first: a read after a write makes the browser lay the page out again.
+      const tops = heads.map((head) => head.getBoundingClientRect().top);
+      const covered = sheets[0].getBoundingClientRect().top <= box.height * 0.3;
+
+      // Headings fade before they slide under the navbar.
+      heads.forEach((head, i) => {
+        const opacity = clamp((tops[i] - 28) / 44);
+        if (seen.get(head) === opacity) return;
+        seen.set(head, opacity);
+        head.style.opacity = String(opacity);
+      });
+      setDemoCovered(covered);
+
+      const target = clamp(scrollY / box.height / OPEN_AT);
+      if (drawn === target) return;
+      const elapsed = clamp(now - last, 0, 50);
+      const next = drawn === null ? target : target + (drawn - target) * Math.exp(-elapsed / FOLLOW);
+      drawn = Math.abs(next - target) < 0.0005 ? target : next;
+      drawDesk(drawn);
+      if (drawn !== target) queue();
     };
 
-    const draw = () => {
-      if (scrollY < innerHeight * 4) drawDesk();
-      // Headings fade before they slide under the navbar.
-      for (const head of heads) head.style.opacity = String(clamp((head.getBoundingClientRect().top - 28) / 44));
-      [stage, ...sheets.slice(0, -1)].forEach((layer, i) => cut(layer, sheets[i]));
-      setDemoCovered(sheets[0].getBoundingClientRect().top <= innerHeight * 0.3);
+    let frame = 0;
+    let last = 0;
+    const queue = () => {
+      if (frame) return;
+      if (drawn === clamp(scrollY / box.height / OPEN_AT)) last = performance.now();
+      frame = requestAnimationFrame((now) => {
+        frame = 0;
+        draw(now);
+        last = now;
+      });
     };
 
     // The browser takes a covered or shrunken element for visible, so bring it into view by hand.
@@ -148,7 +167,7 @@ export function usePageScroll(motion: boolean) {
       if (!el.matches(":focus-visible")) return;
       if (show.contains(el)) {
         const covered = sheets[0].getBoundingClientRect().top < el.getBoundingClientRect().bottom;
-        if (scrollY < innerHeight * OPEN_AT || covered) scrollTo({ top: innerHeight * DEMO_AT, behavior: "instant" });
+        if (scrollY < box.height * OPEN_AT || covered) scrollTo({ top: box.height * DEMO_AT, behavior: "instant" });
         return;
       }
       if (stage.contains(el)) {
@@ -162,32 +181,23 @@ export function usePageScroll(motion: boolean) {
       const floor = Math.min(innerHeight, next?.getBoundingClientRect().top ?? innerHeight);
       if (place.top > 76 && place.bottom < floor) return;
       // Where the sheet starts on the page, and the most it can scroll before the next one covers it.
-      const start = sheet.previousElementSibling!.getBoundingClientRect().top + scrollY;
+      const start = sheet.closest(".fold")!.getBoundingClientRect().top + scrollY;
       const inside = place.top - sheet.getBoundingClientRect().top - innerHeight * 0.4;
       const top = start + clamp(inside, 0, sheet.offsetHeight - innerHeight);
       scrollTo({ top, behavior: "instant" });
     };
 
-    let frame = 0;
-    const onScroll = () => {
-      frame ||= requestAnimationFrame(() => {
-        frame = 0;
-        draw();
-      });
-    };
-
     measure();
-    // Sheets change height with the language, the fonts and the window.
+    // Sheets change height with the language, the fonts and the window. Not on "resize": a phone sends
+    // it halfway through a scroll, when its address bar hides, and nothing here has changed size.
     const sizes = new ResizeObserver(measure);
     [stage, ...sheets].forEach((el) => sizes.observe(el));
-    addEventListener("resize", measure);
-    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("scroll", queue, { passive: true });
     main.addEventListener("focusin", onFocus);
     return () => {
       cancelAnimationFrame(frame);
       sizes.disconnect();
-      removeEventListener("resize", measure);
-      removeEventListener("scroll", onScroll);
+      removeEventListener("scroll", queue);
       main.removeEventListener("focusin", onFocus);
       for (const el of touched) el.removeAttribute("style");
       setDemoCovered(false);

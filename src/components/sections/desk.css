@@ -1,7 +1,8 @@
-/* With motion the stage sticks while .desk scrolls by, and usePageScroll.ts opens the laptop.
+/* With motion the stage sticks while .desk, a fold like the sections' (index.css), scrolls by, and usePageScroll.ts opens the laptop.
    Without it the demo simply follows the hero. */
 .desk { position: relative; }
-.motion .desk { height: 380svh; }
+.motion .desk { height: 280svh; }
+.motion .desk .fold__track { height: 380svh; }
 .motion .stage { position: sticky; top: 0; height: 100svh; min-height: 440px; overflow: clip; }
 .hero { position: relative; height: 100svh; min-height: 440px; overflow: clip; }
 .motion .hero { position: absolute; inset: 0; height: auto; }
@@ -28,7 +29,10 @@
 
 /* What is on the laptop: Checkpoint. */
 .show { position: relative; z-index: 4; padding: 40px 0; }
-.motion .show { position: absolute; inset: 0; padding: 0; overflow: hidden; will-change: transform; }
+.motion .show { position: absolute; inset: 0; padding: 0; overflow: hidden; }
+/* Each on its own layer: opening the laptop then only moves pictures the browser already has. */
+.motion :is(.name, .laptop, .show) { will-change: transform, opacity; }
+.motion :is(.intro, .open-demo, .laptop__screen, .show__wall, .cp-note) { will-change: opacity; }
 .show__wall { display: none; }
 .motion .show__wall { display: block; }
 .demo { width: min(100% - var(--side) * 2, 1100px); margin: 0 auto; scroll-margin-top: 80px; }

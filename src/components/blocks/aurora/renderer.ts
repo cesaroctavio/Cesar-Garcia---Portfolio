@@ -4,8 +4,8 @@ import { fragmentShader, PALETTE, vertexShader } from "./shader";
 
 // Every pixel crosses dozens of layers, so cap the pixels drawn per frame. Phones and small CPUs
 // save on pixels, not layers: fewer layers show as fine diagonal lines.
-const MAX_PIXELS = 900_000;
-const MAX_PIXELS_LIGHT = 620_000;
+const MAX_PIXELS = 700_000;
+const MAX_PIXELS_LIGHT = 420_000;
 const MIN_DPR = 0.5;
 // The curtains open from the centre over this many seconds.
 const INTRO = 2.8;

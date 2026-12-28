@@ -8,6 +8,8 @@
 .figure__hot { stroke: var(--color-ice); stroke-width: 2.6; }
 circle.figure__hot { fill: var(--color-ice); stroke: none; }
 
+.motion .how__row li { will-change: transform; }
+
 @media (max-width: 859px) {
   .how__row { grid-template-columns: minmax(0, 1fr); }
   .how li .plate { min-height: 0 !important; }
