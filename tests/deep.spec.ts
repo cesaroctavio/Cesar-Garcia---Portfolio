@@ -352,8 +352,26 @@ test.describe("projects", () => {
     });
   }
 
+  // The crooked cards this guards against only showed on the built page, which hydrates: serve it on 5173 to check that.
+  test("cards lie straight when the page is flat, and settle straight when it moves", async ({ page }) => {
+    for (const reducedMotion of ["reduce", "no-preference"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/");
+      for (const [id, list] of [["projects", ".mosaic"], ["how", ".how__row"]]) {
+        await page.evaluate((id) => document.getElementById(id)!.scrollIntoView({ behavior: "instant" }), id);
+        await page.waitForTimeout(600);
+        if (reducedMotion === "no-preference") {
+          // On a phone the list starts lower, so bring it up to where the cards have settled.
+          await page.locator(list).evaluate((el) => window.scrollBy({ top: Math.max(0, el.getBoundingClientRect().top - innerHeight * 0.3), behavior: "instant" }));
+        }
+        const poses = () => page.locator(`${list} > li`).evaluateAll((els) => els.map((el) => getComputedStyle(el).transform).filter((t) => t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)"));
+        await expect.poll(poses, `${id}, ${reducedMotion}`).toEqual([]);
+      }
+    }
+  });
+
   test("what a project solved is in sight without touching the card", async ({ page, isMobile }) => {
-    const sizes = isMobile ? [[360, 640]] : [[1175, 505], [1280, 600], [1280, 720], [1440, 900], [900, 800]];
+    const sizes = isMobile ? [[360, 640]] : [[1175, 505], [1280, 720], [1280, 900], [1440, 800], [1440, 900], [860, 900], [1024, 900]];
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       for (const lang of ["en", "es"]) {
@@ -365,7 +383,9 @@ test.describe("projects", () => {
             const card = plate.getBoundingClientRect();
             const title = plate.querySelector("h3")!.getBoundingClientRect();
             const solved = plate.querySelector(".mosaic__solved p")!.getBoundingClientRect();
-            return solved.height < 15 || title.top < card.top || solved.bottom > card.bottom;
+            const shot = plate.querySelector(".mosaic__shot")!.getBoundingClientRect();
+            const sliver = Math.min(shot.width, shot.height) < 80;
+            return sliver || solved.height < 15 || title.top < card.top || solved.bottom > card.bottom;
           }).map((plate) => plate.querySelector("h3")!.textContent),
         );
         expect(cut, `${width}x${height} ${lang}`).toEqual([]);

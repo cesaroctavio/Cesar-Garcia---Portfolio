@@ -1,9 +1,9 @@
-import { animate, scroll } from "motion";
 import { useEffect, useRef } from "react";
 import { projects } from "@/content";
 import { useText } from "@/lang";
 import { useMotion } from "@/useMotion";
 import { Icon } from "./icons";
+import { rise } from "./rise";
 import "./projects.css";
 
 const LEAN = [-2, 3, -3];
@@ -34,22 +34,7 @@ export function Projects() {
   // The cards rise into place at their own pace as the section comes up.
   useEffect(() => {
     if (!motion) return;
-    const target = mosaic.current!;
-    const cards = [...target.children] as HTMLElement[];
-    const stops = cards.map((card, i) =>
-      scroll(
-        animate(
-          card,
-          { transform: [`translateY(${90 + i * 80}px) rotate(${LEAN[i]}deg)`, "translateY(0px) rotate(0deg)"] },
-          { ease: "linear" },
-        ),
-        { target, offset: ["start 1", "start 0.4"] },
-      ),
-    );
-    return () => {
-      stops.forEach((stop) => stop());
-      cards.forEach((card) => card.style.removeProperty("transform"));
-    };
+    return rise(mosaic.current!, ["start 1", "start 0.4"], (i) => ({ y: 90 + i * 80, turn: LEAN[i] }));
   }, [motion]);
 
   return (

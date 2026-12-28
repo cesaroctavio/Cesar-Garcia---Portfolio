@@ -1,7 +1,7 @@
-import { animate, scroll } from "motion";
 import { useEffect, useRef } from "react";
 import { useText } from "@/lang";
 import { useMotion } from "@/useMotion";
+import { rise } from "./rise";
 import "./how.css";
 
 // One small drawing per step: find the point, climb in steps, break the line.
@@ -28,22 +28,7 @@ export function How() {
 
   useEffect(() => {
     if (!motion) return;
-    const target = row.current!;
-    const cards = [...target.children] as HTMLElement[];
-    const stops = cards.map((card, i) =>
-      scroll(
-        animate(
-          card,
-          { transform: [`translateY(${120 + i * 90}px) rotate(${4 - i * 3}deg)`, "translateY(0px) rotate(0deg)"] },
-          { ease: "linear" },
-        ),
-        { target, offset: ["start 1", "start 0.5"] },
-      ),
-    );
-    return () => {
-      stops.forEach((stop) => stop());
-      cards.forEach((card) => card.style.removeProperty("transform"));
-    };
+    return rise(row.current!, ["start 1", "start 0.5"], (i) => ({ y: 120 + i * 90, turn: 4 - i * 3 }));
   }, [motion]);
 
   return (
