@@ -34,8 +34,12 @@ export function Desk({ demoCovered, onOpen }: { demoCovered: boolean; onOpen: (e
             <div className="laptop" aria-hidden="true">
               <div className="laptop__lid">
                 <div className="laptop__screen">
-                  {/* Only seen with reduced motion, where the demo sits below instead of on the screen. */}
-                  <img src="/projects/zaris.webp" alt="" width={1440} height={900} loading="lazy" />
+                  {/* Only seen when the page lies flat (reduced motion, short windows), where the demo sits below instead
+                      of on the screen. Stills of the demo; the first is for the upright phone, same query as desk.css. */}
+                  <picture>
+                    <source media="(max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 560px)" srcSet="/projects/checkpoint-phone.webp" width={540} height={1080} />
+                    <img src="/projects/checkpoint.webp" alt="" width={1440} height={900} loading="lazy" />
+                  </picture>
                 </div>
               </div>
               <div className="laptop__deck" />

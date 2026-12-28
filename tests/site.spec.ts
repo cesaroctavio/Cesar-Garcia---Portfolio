@@ -171,7 +171,8 @@ for (const [width, height, reducedMotion] of [
   });
 }
 
-for (const [width, height] of [[320, 568], [360, 640]]) {
+// The last two sit on each side of where the name goes back to two lines.
+for (const [width, height, lines] of [[320, 568, 1], [360, 640, 1], [360, 740, 1], [390, 740, 1], [430, 740, 1], [440, 952, 1], [430, 960, 1], [430, 961, 2]]) {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test(`the whole name is in sight at ${width}x${height}, motion ${reducedMotion}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
@@ -179,7 +180,7 @@ for (const [width, height] of [[320, 568], [360, 640]]) {
       for (const lang of ["en", "es"]) {
         await page.goto(`/?lang=${lang}`);
         await page.waitForTimeout(2200); // the entrance
-        const { name, nav, device, intro, cta } = await page.evaluate(() => {
+        const { rows, name, nav, device, intro, cta } = await page.evaluate(() => {
           const box = (selector: string) => {
             const { left, right, top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
             return { left, right, top, bottom };
@@ -187,6 +188,7 @@ for (const [width, height] of [[320, 568], [360, 640]]) {
           const words = [...document.querySelectorAll(".name__word")].map((el) => el.getBoundingClientRect());
           const lid = document.querySelector(".laptop__lid")!;
           return {
+            rows: new Set(words.map((w) => Math.round(w.top))).size,
             name: {
               left: Math.min(...words.map((w) => w.left)),
               right: Math.max(...words.map((w) => w.right)),
@@ -200,6 +202,7 @@ for (const [width, height] of [[320, 568], [360, 640]]) {
             cta: box(".open-demo"),
           };
         });
+        expect(rows, lang).toBe(lines);
         expect(name.top, lang).toBeGreaterThanOrEqual(nav.bottom);
         expect(name.bottom, lang).toBeLessThanOrEqual(device);
         // Inside the same side margins as the words below.
@@ -209,6 +212,16 @@ for (const [width, height] of [[320, 568], [360, 640]]) {
     });
   }
 }
+
+test("flat, the device shows Checkpoint in the shape that fits it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height, file] of [[1440, 900, "checkpoint.webp"], [844, 390, "checkpoint.webp"], [390, 740, "checkpoint-phone.webp"]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const still = page.locator(".laptop__screen img");
+    await expect.poll(() => still.evaluate((img: HTMLImageElement) => (img.naturalWidth ? img.currentSrc.split("/").pop() : ""))).toBe(file);
+  }
+});
 
 test("contact offers the email, the CV, LinkedIn and GitHub with full-height targets", async ({ page }) => {
   await page.goto("/");
