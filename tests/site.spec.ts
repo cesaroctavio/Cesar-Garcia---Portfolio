@@ -171,6 +171,68 @@ for (const [width, height, reducedMotion] of [
   });
 }
 
+// Phones, tall narrow windows and upright tablets.
+for (const [width, height] of [[320, 568], [360, 640], [360, 740], [390, 740], [430, 740], [440, 952], [430, 961], [600, 1000], [768, 1024], [820, 1180]]) {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the whole name is in sight at ${width}x${height}, motion ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width, height });
+      for (const lang of ["en", "es"]) {
+        await page.goto(`/?lang=${lang}`);
+        await page.waitForTimeout(2200); // the entrance
+        const { rows, name, nav, device, intro, cta } = await page.evaluate(() => {
+          const box = (selector: string) => {
+            const { left, right, top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+            return { left, right, top, bottom };
+          };
+          const words = [...document.querySelectorAll(".name__word")].map((el) => el.getBoundingClientRect());
+          const lid = document.querySelector(".laptop__lid")!;
+          return {
+            rows: new Set(words.map((w) => Math.round(w.top))).size,
+            name: {
+              left: Math.min(...words.map((w) => w.left)),
+              right: Math.max(...words.map((w) => w.right)),
+              top: Math.min(...words.map((w) => w.top)),
+              bottom: Math.max(...words.map((w) => w.bottom)),
+            },
+            nav: box(".nav"),
+            // The frame around the screen sticks out above the lid.
+            device: lid.getBoundingClientRect().top + parseFloat(getComputedStyle(lid, "::before").top),
+            intro: box(".intro"),
+            cta: box(".open-demo"),
+          };
+        });
+        expect(rows, lang).toBe(1);
+        expect(name.top, lang).toBeGreaterThanOrEqual(nav.bottom);
+        expect(name.bottom, lang).toBeLessThanOrEqual(device);
+        // Inside the same side margins as the words below.
+        expect(name.left, lang).toBeGreaterThanOrEqual(intro.left);
+        expect(name.right, lang).toBeLessThanOrEqual(cta.right);
+      }
+    });
+  }
+}
+
+test("flat, the device shows the whole Checkpoint still, undistorted", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height, file] of [
+    [667, 375, "checkpoint.webp"], [844, 390, "checkpoint.webp"], [1024, 768, "checkpoint.webp"], [1024, 1366, "checkpoint.webp"], [1440, 900, "checkpoint.webp"],
+    [320, 568, "checkpoint-phone.webp"], [360, 740, "checkpoint-phone.webp"], [390, 844, "checkpoint-phone.webp"], [430, 932, "checkpoint-phone.webp"], [768, 1024, "checkpoint-phone.webp"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const still = page.locator(".laptop__screen img");
+    await expect.poll(() => still.evaluate((img: HTMLImageElement) => (img.naturalWidth ? img.currentSrc.split("/").pop() : ""))).toBe(file);
+    const { stretch, corner } = await still.evaluate((img: HTMLImageElement) => ({
+      // 1 when the frame has the still's shape, so object-fit: cover cuts nothing.
+      stretch: img.offsetWidth / img.offsetHeight / (img.naturalWidth / img.naturalHeight),
+      corner: parseFloat(getComputedStyle(img.parentElement!.parentElement!).borderTopLeftRadius) / img.offsetWidth,
+    }));
+    expect(Math.abs(stretch - 1), `${width}x${height}`).toBeLessThan(0.01);
+    expect(corner, `${width}x${height}`).toBeLessThanOrEqual(0.15); // past this the corner reaches the first words
+  }
+});
+
 test("contact offers the email, the CV, LinkedIn and GitHub with full-height targets", async ({ page }) => {
   await page.goto("/");
   const contact = page.locator(".contact");

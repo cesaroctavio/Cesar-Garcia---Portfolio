@@ -12,6 +12,8 @@
 
 /* --w and --h are the screen's size, --cy its centre. These hold until the script measures the window. */
 .laptop { --h: 48svh; --w: min(48vw, 76.8svh); --cy: 60svh; --bezel: 10px; position: absolute; z-index: 2; left: calc(50% - var(--w) / 2); top: calc(var(--cy) - var(--h) / 2); width: var(--w); }
+/* Lying flat the screen shows a still (Desk.tsx): the screen takes its shape, 16:10, so nothing is cut. */
+:where(html:not(.motion)) .laptop { --h: calc(var(--w) / 1.6); }
 .laptop__lid { position: relative; height: var(--h); transform-origin: 50% 100%; }
 .laptop__lid::before { content: ""; position: absolute; inset: calc(var(--bezel) * -1); border: var(--bezel) solid #07090b; border-radius: 16px; box-shadow: 0 0 0 1.5px #5d6d74, inset 0 0 0 1px #000; }
 .laptop__screen { position: absolute; inset: 0; overflow: hidden; background: #05090c; }
@@ -47,11 +49,15 @@
 @keyframes screen-on { from { opacity: 0; } }
 
 @media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 560px) {
-  .name { top: 84px; font-size: min(27vw, 15svh); line-height: 0.84; white-space: normal; }
+  /* The name in one line, inside the side margins: in two, the device covers it. */
+  .name { top: 84px; font-size: min((100vw - var(--side) * 2) / 5.6, 10svh); line-height: 0.84; }
   /* Upright screens get a phone in place of the laptop. */
-  .laptop { --h: clamp(30svh, 100svh - 444px, 42svh); --w: min(42vw, var(--h) * 0.5); --cy: min(51.5svh, 100svh - 236px - var(--h) / 2); --bezel: 8px; }
-  .laptop__lid::before { border-radius: 34px; }
-  .laptop__screen { border-radius: 26px; }
+  .laptop { --tall: clamp(30svh, 100svh - 444px, 42svh); --h: var(--tall); --w: min(42vw, var(--h) * 0.5); --cy: min(51.5svh, 100svh - 236px - var(--h) / 2); --bezel: 8px; }
+  /* Lying flat its still is 1:2, and the screen is never narrower than that. */
+  :where(html:not(.motion)) .laptop { --h: min(var(--tall), 84vw); }
+  /* The corners shrink with the screen, so they stay clear of the still's first words. */
+  .laptop__lid::before { border-radius: calc(min(26px, var(--w) * 0.14) + var(--bezel)); }
+  .laptop__screen { border-radius: min(26px, var(--w) * 0.14); }
   .laptop__deck, .laptop__lip { display: none; }
   .intro { right: var(--side); bottom: 96px; max-width: none; font-size: 1rem; }
   .intro strong { margin-bottom: 6px; font-size: 1.75rem; }
