@@ -171,8 +171,8 @@ for (const [width, height, reducedMotion] of [
   });
 }
 
-// The last two sit on each side of where the name goes back to two lines.
-for (const [width, height, lines] of [[320, 568, 1], [360, 640, 1], [360, 740, 1], [390, 740, 1], [430, 740, 1], [440, 952, 1], [430, 960, 1], [430, 961, 2]]) {
+// Phones, tall narrow windows and upright tablets.
+for (const [width, height] of [[320, 568], [360, 640], [360, 740], [390, 740], [430, 740], [440, 952], [430, 961], [600, 1000], [768, 1024], [820, 1180]]) {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test(`the whole name is in sight at ${width}x${height}, motion ${reducedMotion}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
@@ -202,7 +202,7 @@ for (const [width, height, lines] of [[320, 568, 1], [360, 640, 1], [360, 740, 1
             cta: box(".open-demo"),
           };
         });
-        expect(rows, lang).toBe(lines);
+        expect(rows, lang).toBe(1);
         expect(name.top, lang).toBeGreaterThanOrEqual(nav.bottom);
         expect(name.bottom, lang).toBeLessThanOrEqual(device);
         // Inside the same side margins as the words below.
@@ -213,13 +213,23 @@ for (const [width, height, lines] of [[320, 568, 1], [360, 640, 1], [360, 740, 1
   }
 }
 
-test("flat, the device shows Checkpoint in the shape that fits it", async ({ page }) => {
+test("flat, the device shows the whole Checkpoint still, undistorted", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [width, height, file] of [[1440, 900, "checkpoint.webp"], [844, 390, "checkpoint.webp"], [390, 740, "checkpoint-phone.webp"]] as const) {
+  for (const [width, height, file] of [
+    [667, 375, "checkpoint.webp"], [844, 390, "checkpoint.webp"], [1024, 768, "checkpoint.webp"], [1024, 1366, "checkpoint.webp"], [1440, 900, "checkpoint.webp"],
+    [320, 568, "checkpoint-phone.webp"], [360, 740, "checkpoint-phone.webp"], [390, 844, "checkpoint-phone.webp"], [430, 932, "checkpoint-phone.webp"], [768, 1024, "checkpoint-phone.webp"],
+  ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const still = page.locator(".laptop__screen img");
     await expect.poll(() => still.evaluate((img: HTMLImageElement) => (img.naturalWidth ? img.currentSrc.split("/").pop() : ""))).toBe(file);
+    const { stretch, corner } = await still.evaluate((img: HTMLImageElement) => ({
+      // 1 when the frame has the still's shape, so object-fit: cover cuts nothing.
+      stretch: img.offsetWidth / img.offsetHeight / (img.naturalWidth / img.naturalHeight),
+      corner: parseFloat(getComputedStyle(img.parentElement!.parentElement!).borderTopLeftRadius) / img.offsetWidth,
+    }));
+    expect(Math.abs(stretch - 1), `${width}x${height}`).toBeLessThan(0.01);
+    expect(corner, `${width}x${height}`).toBeLessThanOrEqual(0.15); // past this the corner reaches the first words
   }
 });
 
