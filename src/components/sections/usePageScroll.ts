@@ -24,9 +24,15 @@ function useKeepPlace() {
   useEffect(() => {
     const root = document.documentElement;
     const main = document.getElementById("main-content")!;
-    // Where the hero and each section start, and where the page ends.
+    const stage = main.querySelector<HTMLElement>(".stage")!;
+    const demo = document.getElementById("demo")!;
+    // The demo starts where the laptop is open or, on a flat page, where it takes half the window.
+    const demoStart = () =>
+      root.classList.contains("motion") ? stage.offsetHeight * OPEN_AT : demo.getBoundingClientRect().top + scrollY - innerHeight / 2;
+    // Where the hero, the demo and each section start, and where the page ends.
     const edges = () => [
       0,
+      demoStart(),
       ...[...main.querySelectorAll(".anchor")].map((mark) => mark.getBoundingClientRect().top + scrollY),
       root.scrollHeight,
     ];

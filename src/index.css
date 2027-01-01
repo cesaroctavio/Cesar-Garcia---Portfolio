@@ -70,3 +70,9 @@
   .tray { padding: 6px; border-radius: 24px; }
   .plate { border-radius: 18px; }
 }
+
+/* Phones on their side: less air over each sheet, under the lower navbar. Not in header.css: the build puts this file
+   after the components' styles, so this rule would lose there. */
+@media (orientation: landscape) and (max-height: 439px), (orientation: landscape) and (max-height: 559px) and (max-width: 859px) {
+  .sheet { padding-top: 64px; }
+}
