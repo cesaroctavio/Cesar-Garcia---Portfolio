@@ -10,7 +10,7 @@ const MIN_DPR = 0.5;
 // The curtains open from the centre over this many seconds.
 const INTRO = 2.8;
 // The hero's part of the sky ends this many screens down, while the demo fills the window.
-const END_AT = 2.05;
+const END_AT = 1.4;
 // From there on it stays lit at this level, so the text that sits straight on it keeps AA.
 const PAGE_LEVEL = 0.66;
 // How much of the hero's camera move is undone by the bottom of the page.

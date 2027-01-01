@@ -11,10 +11,13 @@ const subscribe = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 
+/** What the window says right now. */
+export const isMotion = () => !window.matchMedia(FLAT).matches;
+
 /** False when the page should lie flat. index.html sets the matching <html class="motion"> before paint. */
 export const useMotion = () =>
   useSyncExternalStore(
     subscribe,
-    () => !window.matchMedia(FLAT).matches,
+    isMotion,
     () => true,
   );

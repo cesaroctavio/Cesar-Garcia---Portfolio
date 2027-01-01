@@ -28,13 +28,18 @@
   background: var(--tint, #0a1116b0); box-shadow: inset 0 1px 0 #ffffff38;
 }
 .motion .sheet { position: sticky; top: 0; }
+/* The glass goes on for the length of the pause, or bare sky would show under a sheet shorter than the window,
+   as Projects is on a tall one. The fold cuts what is left over. */
+.motion .sheet::after { content: ""; position: absolute; inset: 100% 0 auto; height: var(--pause); background: var(--tint, #0a1116b0); }
 
 /* A fold ends where the next section starts, and cuts what sticks past its edge. So the glass above shows the
    sky and never the text underneath, and scrolling needs no script: the browser only moves finished layers.
-   The track inside is one window longer, which is how long a sheet stays while the next one covers it. */
+   The track inside is one window longer, which is how long a sheet stays while the next one covers it.
+   The fold is --pause longer than its sheet: how long the sheet holds, whole, before the next one comes in. */
+.motion { --pause: 30svh; }
 .motion :is(.fold, .desk) { position: relative; display: flow-root; overflow: clip; }
 .motion .fold__track { margin-bottom: -100svh; }
-.motion .fold .fold__track::after { content: ""; display: block; height: 100svh; }
+.motion .fold .fold__track::after { content: ""; display: block; height: calc(100svh + var(--pause)); }
 .motion .fold:last-child .fold__track { margin-bottom: 0; }
 .motion .fold:last-child .fold__track::after { display: none; }
 /* The shade the next sheet casts, and this sheet's glass showing past the next one's round corners. */

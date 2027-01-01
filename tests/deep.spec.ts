@@ -28,7 +28,7 @@ async function scrollSettled(page: Page) {
 async function openDemo(page: Page) {
   await page.goto("/");
   await page.evaluate(() => {
-    const share = document.documentElement.classList.contains("motion") ? innerHeight * 1.45 : document.getElementById("demo")!.getBoundingClientRect().top + scrollY - 90;
+    const share = document.documentElement.classList.contains("motion") ? innerHeight : document.getElementById("demo")!.getBoundingClientRect().top + scrollY - 90;
     window.scrollTo({ top: share, behavior: "instant" });
   });
   await expect(page.locator(".cp-viewport")).toBeInViewport({ ratio: 0.5 });

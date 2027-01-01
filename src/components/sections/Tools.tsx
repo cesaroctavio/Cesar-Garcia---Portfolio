@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { tools } from "@/content";
 import { useText } from "@/lang";
-import { useMotion } from "@/useMotion";
+import { isMotion, useMotion } from "@/useMotion";
 import { createOrbs } from "./orbs";
 import { toolIcons } from "./toolIcons";
 import "./tools.css";
@@ -19,7 +19,9 @@ export function Tools() {
   const toggle = (area: number) => setPicked((now) => (now === area ? ALL : area));
 
   useEffect(() => {
-    if (!motion) return;
+    // isMotion too: while hydrating a flat page `motion` is still true, and the orbs would stretch the sheet
+    // for a moment, long enough to send a /#contact link too far in WebKit.
+    if (!motion || !isMotion()) return;
     orbs.current = createOrbs(field.current!, toggle);
     return () => {
       orbs.current?.dispose();
