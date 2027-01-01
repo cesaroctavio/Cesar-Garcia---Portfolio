@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { isMotion } from "@/useMotion";
 
 const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -13,10 +14,63 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 /** Below this the laptop is a phone. The same width as in the CSS. */
 const NARROW = 860;
 /** The laptop is open this many screens down, and the demo stays until the first sheet covers it. */
-const OPEN_AT = 1.1;
-const DEMO_AT = 1.45;
+const OPEN_AT = 0.8;
+const DEMO_AT = 1;
 /** How fast the laptop catches up with the scroll, in ms. It irons out the steps of a mouse wheel. */
 const FOLLOW = 70;
+
+/** Turning an iPad gives the page another width and another length: go back to the same section, as far into it. */
+function useKeepPlace() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const main = document.getElementById("main-content")!;
+    // Where the hero and each section start, and where the page ends.
+    const edges = () => [
+      0,
+      ...[...main.querySelectorAll(".anchor")].map((mark) => mark.getBoundingClientRect().top + scrollY),
+      root.scrollHeight,
+    ];
+    let place = { width: 0, index: 0, done: 0 };
+    let turning = 0;
+
+    const save = () => {
+      // A scroll can arrive with the new layout before the resize does: keep what the old width saw.
+      if (turning || (place.width && root.clientWidth !== place.width)) return;
+      const at = edges();
+      let index = at.length - 2;
+      while (index && at[index] > scrollY + 1) index--;
+      place = { width: root.clientWidth, index, done: (scrollY - at[index]) / (at[index + 1] - at[index]) };
+    };
+
+    // By width only: a phone's address bar changes the height in the middle of a scroll.
+    const restore = () => {
+      if (turning || root.clientWidth === place.width) return;
+      // Two frames: the page first turns flat or back, and the sheets are measured again.
+      turning = requestAnimationFrame(() => {
+        turning = requestAnimationFrame(() => {
+          turning = 0;
+          const at = edges();
+          const start = at[place.index];
+          // Rounded: the browser cuts off the fraction, and turn after turn the page would creep.
+          scrollTo({ top: Math.round(start + place.done * (at[place.index + 1] - start)), behavior: "instant" });
+          place.width = root.clientWidth;
+        });
+      });
+    };
+
+    // The language and the fonts change the sections' length without a scroll.
+    const sizes = new ResizeObserver(save);
+    sizes.observe(main);
+    addEventListener("scroll", save, { passive: true });
+    addEventListener("resize", restore);
+    return () => {
+      cancelAnimationFrame(turning);
+      sizes.disconnect();
+      removeEventListener("scroll", save);
+      removeEventListener("resize", restore);
+    };
+  }, []);
+}
 
 /**
  * Drives what follows the scroll: the laptop that opens until the demo fills the window, and the headings
@@ -25,6 +79,7 @@ const FOLLOW = 70;
  */
 export function usePageScroll(motion: boolean) {
   const [demoCovered, setDemoCovered] = useState(false);
+  useKeepPlace();
 
   const openDemo = useCallback(
     (event: React.MouseEvent) => {
@@ -41,9 +96,11 @@ export function usePageScroll(motion: boolean) {
 
   // Before paint, so the laptop never shows at its CSS size first.
   useIsomorphicLayoutEffect(() => {
-    // index.html already set it; this follows a change made during the visit.
-    document.documentElement.classList.toggle("motion", motion);
-    if (!motion) return;
+    // index.html already set it; this follows a change made during the visit. Not from `motion`: while hydrating that
+    // is the server's guess, and a flat page that turns tall for a moment sends a /#id link to the wrong place.
+    const live = isMotion();
+    document.documentElement.classList.toggle("motion", live);
+    if (!live) return;
     const main = document.getElementById("main-content")!;
     const find = (selector: string) => main.querySelector<HTMLElement>(selector)!;
     const stage = find(".stage");

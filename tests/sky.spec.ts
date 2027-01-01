@@ -91,7 +91,7 @@ for (const viewport of [
     await openWithSky(page);
     await hideText(page);
     // The curtains move, so one good moment proves little.
-    for (const [selectors, top] of [[HERO, 0], [DEMO, viewport.height * 1.45]] as const) {
+    for (const [selectors, top] of [[HERO, 0], [DEMO, viewport.height]] as const) {
       await scrollTo(page, top);
       for (let round = 0; round < 6; round++) {
         await page.waitForTimeout(700);

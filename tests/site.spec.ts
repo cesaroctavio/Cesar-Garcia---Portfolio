@@ -134,7 +134,7 @@ for (const viewport of [
     }
 
     // Open, the whole demo is on screen under the navbar.
-    await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.45, behavior: "instant" }));
+    await page.evaluate(() => window.scrollTo({ top: innerHeight, behavior: "instant" }));
     await expect(page.locator(".show")).toHaveCSS("transform", "none");
     await expect(page.locator(".cp-bar")).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".cp-viewport")).toBeInViewport({ ratio: 1 });

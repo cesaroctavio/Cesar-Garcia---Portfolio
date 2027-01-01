@@ -1,8 +1,8 @@
 /* With motion the stage sticks while .desk, a fold like the sections' (index.css), scrolls by, and usePageScroll.ts opens the laptop.
    Without it the demo simply follows the hero. */
 .desk { position: relative; }
-.motion .desk { height: 280svh; }
-.motion .desk .fold__track { height: 380svh; }
+.motion .desk { height: 220svh; }
+.motion .desk .fold__track { height: 320svh; }
 .motion .stage { position: sticky; top: 0; height: 100svh; min-height: 440px; overflow: clip; }
 .hero { position: relative; height: 100svh; min-height: 440px; overflow: clip; }
 .motion .hero { position: absolute; inset: 0; height: auto; }
