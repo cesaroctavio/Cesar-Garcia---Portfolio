@@ -45,6 +45,8 @@ test("on a phone on its side the name is clear of the laptop, and a project fits
   expect(name.bottom).toBeLessThanOrEqual(lid);
   expect(cards).toHaveLength(3);
   for (const card of cards) expect(card).toBeLessThanOrEqual(390 - nav.bottom);
+  // Less air over each sheet, under the lower navbar.
+  for (const sheet of await page.locator(".sheet").all()) await expect(sheet).toHaveCSS("padding-top", "64px");
 });
 
 for (const [width, height] of [[393, 660], [844, 390]]) {
