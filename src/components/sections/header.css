@@ -33,3 +33,8 @@
   .nav__name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .nav__end { flex: none; }
 }
+
+@media (orientation: landscape) and (max-height: 439px), (orientation: landscape) and (max-height: 559px) and (max-width: 859px) {
+  /* A lower navbar, 44px instead of 54: its buttons keep their 44px. */
+  .nav.nav { top: 6px; padding-block: 0; }
+}

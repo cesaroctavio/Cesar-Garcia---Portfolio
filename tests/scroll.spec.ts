@@ -136,6 +136,27 @@ for (const [device, upright, turned, reducedMotion] of [
   }
 }
 
+test("the demo answers taps after turning a phone upright, and stays in view when it turns back", async ({ page }) => {
+  // Its first lines over the fold, where the button leaves it, and well into it.
+  for (const top of [160, 80, -100]) {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openAt(page, "demo");
+    await page.evaluate((y) => scrollBy({ top: document.getElementById("demo")!.getBoundingClientRect().top - y, behavior: "instant" }), top);
+    await page.waitForTimeout(200);
+
+    await page.setViewportSize({ width: 393, height: 660 });
+    // Lying flat .show has no transform either: wait for the turn first.
+    await expect.poll(() => page.evaluate(() => scrollY / innerHeight), `from ${top}`).toBeGreaterThan(0.79);
+    await expect(page.locator(".show"), `from ${top}`).toHaveCSS("transform", "none");
+    const tab = page.locator(".cp-tab").nth(3);
+    await tab.click({ timeout: 5000 });
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(() => page.locator("#demo").evaluate((el) => el.getBoundingClientRect().top), `back from ${top}`).toBeCloseTo(top, -1);
+  }
+});
+
 test("turning the iPad over and over doesn't creep", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await openAt(page, "qa");
