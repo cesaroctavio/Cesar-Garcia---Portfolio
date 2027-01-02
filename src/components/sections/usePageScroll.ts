@@ -26,16 +26,21 @@ function useKeepPlace() {
     const main = document.getElementById("main-content")!;
     const stage = main.querySelector<HTMLElement>(".stage")!;
     const demo = document.getElementById("demo")!;
+    // Told by the screen, and once: a turn changes the window's short side, as the browser's bars take more of the
+    // height sideways, and a point that counts one way up but not the other moves the page.
+    const phone = Math.min(window.screen.width, window.screen.height) < 600;
     // The demo starts where the laptop is open or, on a flat page, where it takes half the window.
     const demoStart = () =>
       root.classList.contains("motion") ? stage.offsetHeight * OPEN_AT : demo.getBoundingClientRect().top + scrollY - innerHeight / 2;
     // Where the hero, the demo and each section start, and where the page ends.
-    const edges = () => [
-      0,
-      demoStart(),
-      ...[...main.querySelectorAll(".anchor")].map((mark) => mark.getBoundingClientRect().top + scrollY),
-      root.scrollHeight,
-    ];
+    const edges = () => {
+      const start = demoStart();
+      const marks = [...main.querySelectorAll(".anchor")].map((mark) => mark.getBoundingClientRect().top + scrollY);
+      // On a phone, also where Projects comes into view, so a turn covers as much of the demo as before. A tablet keeps
+      // the places it had.
+      const enters = phone ? Math.max(start, marks[0] - innerHeight) : start;
+      return [0, start, enters, ...marks, root.scrollHeight];
+    };
     let place = { width: 0, index: 0, done: 0 };
     let turning = 0;
 
@@ -174,8 +179,9 @@ export function usePageScroll(motion: boolean) {
       const corner = (1 - open) * (box.width < NARROW ? 50 : 10);
       show.style.transform = open < 1 ? `translateY(${drop * (1 - open)}px) scale(${scale})` : "none";
       show.style.clipPath = open < 1 ? `inset(0 ${side}% round ${corner}px)` : "";
-      // Tiny on the laptop, the demo is only a picture. The keyboard can still reach it: see onFocus.
-      show.style.pointerEvents = open < 0.97 ? "none" : "";
+      // Tiny on the laptop, the demo is only a picture; from 0.85 of its size it looks open, and a phone turned upright
+      // can land there. The keyboard can always reach it: see onFocus.
+      show.style.pointerEvents = scale < 0.85 ? "none" : "";
       wall.style.opacity = String(1 - smooth((open - 0.45) / 0.5));
       note.style.opacity = String(smooth((open - 0.5) / 0.4));
 

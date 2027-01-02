@@ -1,8 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const PAUSED = ["projects", "qa", "tools", "how"]; // every sheet but the last
+/** Done when the page has heard the scroll: on a busy machine a turn right after could come first, and lose the place. */
 const scrollTo = (page: Page, top: number) =>
-  page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  page.evaluate(
+    (y) =>
+      new Promise<void>((done) => {
+        const from = scrollY;
+        addEventListener("scroll", () => done(), { once: true });
+        window.scrollTo({ top: y, behavior: "instant" });
+        if (scrollY === from) done();
+      }),
+    top,
+  );
 const section = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll(".anchor")].filter((mark) => mark.getBoundingClientRect().top < innerHeight / 2).at(-1)?.id);
 /** Where a section starts on the page, and how long it is. */
@@ -156,6 +166,83 @@ test("the demo answers taps after turning a phone upright, and stays in view whe
     await expect.poll(() => page.locator("#demo").evaluate((el) => el.getBoundingClientRect().top), `back from ${top}`).toBeCloseTo(top, -1);
   }
 });
+
+/** Puts the demo `top` px under the window's edge on a phone on its side, then turns the phone upright. */
+async function turnAtDemo(page: Page, side: { width: number; height: number }, up: { width: number; height: number }, top: number) {
+  await page.setViewportSize(side);
+  await openAt(page, "demo");
+  await scrollTo(page, (await page.evaluate(() => scrollY)) + (await demoTop(page)) - top);
+  await page.waitForTimeout(200);
+  await page.setViewportSize(up);
+  await page.waitForTimeout(600);
+}
+
+/** A tap where the tab is. locator.click() scrolls until the tap lands, and that would open the demo by itself. */
+async function tapTab(page: Page) {
+  const tab = page.locator(".cp-tab").nth(3);
+  const box = (await tab.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 2000 });
+}
+
+const demoTop = (page: Page) => page.locator("#demo").evaluate((el) => el.getBoundingClientRect().top);
+
+// Low in the window on its side, the demo lands upright a little short of open.
+for (const [width, height, upWidth, upHeight, top] of [
+  [844, 390, 393, 660, 240],
+  [667, 375, 375, 553, 230],
+  [915, 412, 412, 839, 270],
+  [932, 430, 430, 739, 270],
+]) {
+  test(`a demo that looks open answers taps after turning ${width}x${height} upright`, async ({ page }) => {
+    const side = { width, height };
+    await turnAtDemo(page, side, { width: upWidth, height: upHeight }, top);
+    const scale = await page.locator(".show").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+    expect(scale).toBeGreaterThanOrEqual(0.85);
+    expect(scale).toBeLessThan(0.96); // not open all the way, or this tests nothing
+    await tapTab(page);
+    await page.setViewportSize(side);
+    await expect.poll(async () => Math.abs((await demoTop(page)) - top)).toBeLessThanOrEqual(1);
+  });
+}
+
+test("turning a phone upright low in the demo doesn't bring Projects over it", async ({ page }) => {
+  const side = { width: 844, height: 390 };
+  await turnAtDemo(page, side, { width: 393, height: 660 }, -336);
+  const covered = await page.locator(".sheet").first().evaluate((el) => (innerHeight - el.getBoundingClientRect().top) / innerHeight);
+  expect(covered).toBeLessThanOrEqual(0.3);
+  await tapTab(page);
+  await page.setViewportSize(side);
+  await expect.poll(async () => Math.abs((await demoTop(page)) + 336)).toBeLessThanOrEqual(1);
+});
+
+// Held sideways the browser's bars take more of the height: the window's short side can cross 600px with the turn.
+for (const [width, height, upWidth, upHeight, top] of [
+  [960, 552, 600, 912, 462],
+  [960, 590, 640, 912, 492],
+  [841, 590, 673, 771, 492],
+  [854, 520, 600, 800, 320],
+]) {
+  test(`turning ${width}x${height} upright and back, twice, keeps the place at the demo`, async ({ page }) => {
+    // setViewportSize resizes the screen too: pin one that stays the same, as a real one does.
+    await page.addInitScript(() => {
+      Object.defineProperty(window.screen, "width", { get: () => 600 });
+      Object.defineProperty(window.screen, "height", { get: () => 960 });
+    });
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.waitForTimeout(500);
+    await scrollTo(page, top);
+    await page.waitForTimeout(200);
+    for (let turn = 0; turn < 2; turn++) {
+      for (const size of [{ width: upWidth, height: upHeight }, { width, height }]) {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(300);
+      }
+      expect(Math.abs((await page.evaluate(() => scrollY)) - top)).toBeLessThanOrEqual(1);
+    }
+  });
+}
 
 test("turning the iPad over and over doesn't creep", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
